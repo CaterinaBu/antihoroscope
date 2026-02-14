@@ -2,6 +2,7 @@ import { Panel, Div } from "@vkontakte/vkui";
 import Header from "../layout/Header";
 
 export default function AboutPanel({
+  id,
   contextOpened,
   setContextOpened,
   switchPanel
