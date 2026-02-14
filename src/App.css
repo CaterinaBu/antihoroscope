@@ -1,0 +1,53 @@
+/* ===== Zodiac Grid Layout ===== */
+
+.zodiac-grid {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+/* Desktop */
+@media (min-width: 768px) {
+  .zodiac-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  .zodiac-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ===== Zodiac Card ===== */
+
+.zodiac-card {
+  padding: 18px 10px;
+  border-radius: 18px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--vkui--color_background_secondary);
+  transition: all 0.25s ease;
+  border: 2px solid transparent;
+}
+
+.zodiac-card:hover {
+  transform: translateY(-4px);
+}
+
+.zodiac-card.active {
+  border: 2px solid var(--vkui--color_accent);
+  box-shadow: 0 0 18px rgba(63, 138, 224, 0.35);
+  transform: translateY(-6px);
+}
+
+.zodiac-icon {
+  font-size: 30px;
+  margin-bottom: 6px;
+}
+
+.zodiac-name {
+  font-weight: 500;
+  font-size: 15px;
+}
