@@ -11,7 +11,7 @@ export default function AdultPanel({
   available
 }) {
   return (
-    <Panel id="adult">
+    <Panel nav="adult">
       <Header
         title="18+"
         contextOpened={contextOpened}
