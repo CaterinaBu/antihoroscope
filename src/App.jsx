@@ -122,47 +122,62 @@ export default function App() {
           </Panel>
 
           {/* Знаки */}
-          <Panel id="zodiac">
-            <PanelHeader
-              before={
-                <PanelHeaderButton onClick={() => setContextOpened(!contextOpened)}>
-                  <Icon28Menu />
-                </PanelHeaderButton>
-              }
-            >
-              По знакам зодиака
-            </PanelHeader>
+<Panel id="zodiac">
+  <PanelHeader
+    before={
+      <PanelHeaderButton onClick={() => setContextOpened(!contextOpened)}>
+        <Icon28Menu />
+      </PanelHeaderButton>
+    }
+  >
+    По знакам зодиака
+  </PanelHeader>
 
-            <PanelHeaderContext opened={contextOpened}>
-              <Menu />
-            </PanelHeaderContext>
+  <PanelHeaderContext opened={contextOpened}>
+    <Menu />
+  </PanelHeaderContext>
 
-            {!selectedSign ? (
-              <Group>
-                {Object.keys(zodiacMessages).map(sign => (
-                  <Cell key={sign} onClick={() => setSelectedSign(sign)}>
-                    {sign.toUpperCase()}
-                  </Cell>
-                ))}
-              </Group>
-            ) : (
-              <Div style={{ textAlign: "center", marginTop: 40 }}>
-                <h3>{selectedSign.toUpperCase()}</h3>
+  <Group>
+    <Div>
+      <h3>Выберите знак зодиака</h3>
+    </Div>
 
-                <Button onClick={() => generateZodiac(selectedSign)}>
-                  Получить предсказание
-                </Button>
+    {[
+      { id: "aries", name: "Овен" },
+      { id: "taurus", name: "Телец" },
+      { id: "gemini", name: "Близнецы" },
+      { id: "cancer", name: "Рак" },
+      { id: "leo", name: "Лев" },
+      { id: "virgo", name: "Дева" },
+      { id: "libra", name: "Весы" },
+      { id: "scorpio", name: "Скорпион" },
+      { id: "sagittarius", name: "Стрелец" },
+      { id: "capricorn", name: "Козерог" },
+      { id: "aquarius", name: "Водолей" },
+      { id: "pisces", name: "Рыбы" }
+    ].map(sign => (
+      <Cell
+        key={sign.id}
+        selectable
+        selected={selectedSign === sign.id}
+        onClick={() => setSelectedSign(sign.id)}
+      >
+        {sign.name}
+      </Cell>
+    ))}
+  </Group>
 
-                <Button
-                  mode="secondary"
-                  style={{ marginTop: 10 }}
-                  onClick={() => setSelectedSign(null)}
-                >
-                  Назад
-                </Button>
-              </Div>
-            )}
-          </Panel>
+  <Div style={{ textAlign: "center", marginTop: 20 }}>
+    <Button
+      size="l"
+      disabled={!selectedSign}
+      onClick={() => generateZodiac(selectedSign)}
+    >
+      Получить предсказание
+    </Button>
+  </Div>
+</Panel>
+
 
           <Panel id="adult">
             <PanelHeader>18+</PanelHeader>
