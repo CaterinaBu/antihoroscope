@@ -14,13 +14,13 @@ import {
 import { Icon28Menu } from "@vkontakte/icons";
 import { useState, useEffect } from "react";
 import bridge from "@vkontakte/vk-bridge";
-import "./App.css";
-
 
 import { messages } from "./data/messages";
 import { zodiacMessages } from "./data/zodiacMessages";
 import { usePredictions } from "./hooks/usePredictions";
 import PredictionModal from "./components/PredictionModal";
+
+import "./App.css";
 
 export default function App() {
   const homePredictions = usePredictions(messages);
@@ -37,6 +37,10 @@ export default function App() {
   const [prediction, setPrediction] = useState(null);
   const [zodiacPrediction, setZodiacPrediction] = useState(null);
   const [selectedSign, setSelectedSign] = useState(null);
+
+  // ===== ТЕМА =====
+  const [theme, setTheme] = useState("light");
+  const [accent, setAccent] = useState("blue");
 
   useEffect(() => {
     bridge.send("VKWebAppInit");
@@ -72,12 +76,6 @@ export default function App() {
       <Cell onClick={() => { setActivePanel("zodiac"); setContextOpened(false); }}>
         По знакам зодиака
       </Cell>
-      <Cell onClick={() => { setActivePanel("adult"); setContextOpened(false); }}>
-        18+
-      </Cell>
-      <Cell onClick={() => { setActivePanel("shop"); setContextOpened(false); }}>
-        Магазин
-      </Cell>
       <Cell onClick={() => { setActivePanel("theme"); setContextOpened(false); }}>
         Тема
       </Cell>
@@ -87,11 +85,21 @@ export default function App() {
     </Group>
   );
 
+  const accentColor =
+    accent === "orange"
+      ? "#ff9500"
+      : accent === "purple"
+      ? "#8e44ad"
+      : "#3f8ae0";
+
   return (
     <AdaptivityProvider>
-      <AppRoot>
+      <AppRoot
+        appearance={theme}
+        style={{ "--vkui--color_accent": accentColor }}
+      >
         <View activePanel={activePanel}>
-          {/* Главная */}
+          {/* ===== ГЛАВНАЯ ===== */}
           <Panel id="home">
             <PanelHeader
               before={
@@ -123,98 +131,113 @@ export default function App() {
             </Div>
           </Panel>
 
-          {/* Знаки */}
-<Panel id="zodiac">
-  <PanelHeader
-    before={
-      <PanelHeaderButton onClick={() => setContextOpened(!contextOpened)}>
-        <Icon28Menu />
-      </PanelHeaderButton>
-    }
-  >
-    По знакам зодиака
-  </PanelHeader>
+          {/* ===== ЗНАКИ ЗОДИАКА ===== */}
+          <Panel id="zodiac">
+            <PanelHeader
+              before={
+                <PanelHeaderButton onClick={() => setContextOpened(!contextOpened)}>
+                  <Icon28Menu />
+                </PanelHeaderButton>
+              }
+            >
+              По знакам зодиака
+            </PanelHeader>
 
-  <PanelHeaderContext opened={contextOpened}>
-    <Menu />
-  </PanelHeaderContext>
+            <PanelHeaderContext opened={contextOpened}>
+              <Menu />
+            </PanelHeaderContext>
 
-  <Div>
-    <h3 style={{ textAlign: "center" }}>
-      Выберите знак зодиака
-    </h3>
-  </Div>
+            <Div>
+              <h3 style={{ textAlign: "center" }}>
+                Выберите знак зодиака
+              </h3>
 
-  <Div
-    style={{
-      display: "grid",
-      gridTemplateColumns: "repeat(3, 1fr)",
-      gap: 12
-    }}
-  >
-    {[
-      { id: "aries", name: "Овен", icon: "♈" },
-      { id: "taurus", name: "Телец", icon: "♉" },
-      { id: "gemini", name: "Близнецы", icon: "♊" },
-      { id: "cancer", name: "Рак", icon: "♋" },
-      { id: "leo", name: "Лев", icon: "♌" },
-      { id: "virgo", name: "Дева", icon: "♍" },
-      { id: "libra", name: "Весы", icon: "♎" },
-      { id: "scorpio", name: "Скорпион", icon: "♏" },
-      { id: "sagittarius", name: "Стрелец", icon: "♐" },
-      { id: "capricorn", name: "Козерог", icon: "♑" },
-      { id: "aquarius", name: "Водолей", icon: "♒" },
-      { id: "pisces", name: "Рыбы", icon: "♓" }
-    ].map(sign => (
-      <div
-        key={sign.id}
-        onClick={() => setSelectedSign(sign.id)}
-        style={{
-          padding: 12,
-          borderRadius: 12,
-          textAlign: "center",
-          cursor: "pointer",
-          background:
-            selectedSign === sign.id ? "#e1e8ff" : "#f2f3f5",
-          border:
-            selectedSign === sign.id
-              ? "2px solid #3f8ae0"
-              : "2px solid transparent"
-        }}
-      >
-        <div style={{ fontSize: 28 }}>{sign.icon}</div>
-        <div style={{ marginTop: 6 }}>{sign.name}</div>
-      </div>
-    ))}
-  </Div>
+              <div className="zodiac-grid">
+                {[
+                  { id: "aries", name: "Овен", icon: "♈" },
+                  { id: "taurus", name: "Телец", icon: "♉" },
+                  { id: "gemini", name: "Близнецы", icon: "♊" },
+                  { id: "cancer", name: "Рак", icon: "♋" },
+                  { id: "leo", name: "Лев", icon: "♌" },
+                  { id: "virgo", name: "Дева", icon: "♍" },
+                  { id: "libra", name: "Весы", icon: "♎" },
+                  { id: "scorpio", name: "Скорпион", icon: "♏" },
+                  { id: "sagittarius", name: "Стрелец", icon: "♐" },
+                  { id: "capricorn", name: "Козерог", icon: "♑" },
+                  { id: "aquarius", name: "Водолей", icon: "♒" },
+                  { id: "pisces", name: "Рыбы", icon: "♓" }
+                ].map(sign => (
+                  <div
+                    key={sign.id}
+                    className={`zodiac-card ${
+                      selectedSign === sign.id ? "active" : ""
+                    }`}
+                    onClick={() => setSelectedSign(sign.id)}
+                  >
+                    <div className="zodiac-icon">{sign.icon}</div>
+                    <div className="zodiac-name">{sign.name}</div>
+                  </div>
+                ))}
+              </div>
 
-  <Div style={{ textAlign: "center", marginTop: 30 }}>
-    <Button
-      size="l"
-      disabled={!selectedSign}
-      onClick={() => generateZodiac(selectedSign)}
-    >
-      Получить предсказание
-    </Button>
-  </Div>
-</Panel>
-
-
-          <Panel id="adult">
-            <PanelHeader>18+</PanelHeader>
-            <Div>Раздел в разработке</Div>
+              <Div style={{ textAlign: "center", marginTop: 30 }}>
+                <Button
+                  size="l"
+                  disabled={!selectedSign}
+                  onClick={() => generateZodiac(selectedSign)}
+                >
+                  Получить предсказание
+                </Button>
+              </Div>
+            </Div>
           </Panel>
 
-          <Panel id="shop">
-            <PanelHeader>Магазин</PanelHeader>
-            <Div>Раздел в разработке</Div>
-          </Panel>
-
+          {/* ===== ТЕМА ===== */}
           <Panel id="theme">
             <PanelHeader>Тема</PanelHeader>
-            <Div>Раздел в разработке</Div>
+
+            <Group>
+              <Div><b>Основная тема</b></Div>
+
+              <Cell
+                selectable
+                selected={theme === "light"}
+                onClick={() => setTheme("light")}
+              >
+                Светлая
+              </Cell>
+
+              <Cell
+                selectable
+                selected={theme === "dark"}
+                onClick={() => setTheme("dark")}
+              >
+                Тёмная
+              </Cell>
+            </Group>
+
+            <Group>
+              <Div><b>Акцентный цвет</b></Div>
+
+              <Cell
+                selectable
+                selected={accent === "orange"}
+                onClick={() => setAccent("orange")}
+              >
+                Оранжевый
+              </Cell>
+
+              <Cell
+                selectable
+                selected={accent === "purple"}
+                onClick={() => setAccent("purple")}
+              >
+                Фиолетовый
+              </Cell>
+            </Group>
           </Panel>
 
+          {/* ===== О НАС ===== */}
           <Panel id="about">
             <PanelHeader>О нас</PanelHeader>
             <Div>
