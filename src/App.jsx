@@ -3,12 +3,11 @@ import {
   Panel,
   PanelHeader,
   PanelHeaderButton,
+  PanelHeaderContext,
   Button,
   Div,
   AdaptivityProvider,
   AppRoot,
-  SplitLayout,
-  SplitCol,
   Group,
   Cell
 } from "@vkontakte/vkui";
@@ -30,7 +29,7 @@ export default function App() {
   }, {});
 
   const [activePanel, setActivePanel] = useState("home");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [contextOpened, setContextOpened] = useState(false);
   const [available, setAvailable] = useState(5);
 
   const [prediction, setPrediction] = useState(null);
@@ -65,128 +64,129 @@ export default function App() {
 
   const Menu = () => (
     <Group>
-      <Cell onClick={() => setActivePanel("home")}>Предсказания</Cell>
-      <Cell onClick={() => setActivePanel("zodiac")}>
+      <Cell onClick={() => { setActivePanel("home"); setContextOpened(false); }}>
+        Предсказания
+      </Cell>
+      <Cell onClick={() => { setActivePanel("zodiac"); setContextOpened(false); }}>
         По знакам зодиака
       </Cell>
-      <Cell onClick={() => setActivePanel("adult")}>18+</Cell>
-      <Cell onClick={() => setActivePanel("shop")}>Магазин</Cell>
-      <Cell onClick={() => setActivePanel("theme")}>Тема</Cell>
-      <Cell onClick={() => setActivePanel("about")}>О нас</Cell>
+      <Cell onClick={() => { setActivePanel("adult"); setContextOpened(false); }}>
+        18+
+      </Cell>
+      <Cell onClick={() => { setActivePanel("shop"); setContextOpened(false); }}>
+        Магазин
+      </Cell>
+      <Cell onClick={() => { setActivePanel("theme"); setContextOpened(false); }}>
+        Тема
+      </Cell>
+      <Cell onClick={() => { setActivePanel("about"); setContextOpened(false); }}>
+        О нас
+      </Cell>
     </Group>
   );
 
   return (
     <AdaptivityProvider>
       <AppRoot>
-        <SplitLayout>
-          <SplitCol width={menuOpen ? 250 : 0} autoSpaced>
-            {menuOpen && <Menu />}
-          </SplitCol>
+        <View activePanel={activePanel}>
+          {/* Главная */}
+          <Panel id="home">
+            <PanelHeader
+              before={
+                <PanelHeaderButton onClick={() => setContextOpened(!contextOpened)}>
+                  <Icon28Menu />
+                </PanelHeaderButton>
+              }
+            >
+              Антигороскоп
+            </PanelHeader>
 
-          <SplitCol autoSpaced>
-            <View activePanel={activePanel}>
-              {/* Главная */}
-              <Panel id="home">
-                <PanelHeader
-                  before={
-                    <PanelHeaderButton
-                      onClick={() => setMenuOpen(!menuOpen)}
-                    >
-                      <Icon28Menu />
-                    </PanelHeaderButton>
-                  }
+            <PanelHeaderContext opened={contextOpened}>
+              <Menu />
+            </PanelHeaderContext>
+
+            <Div style={{ textAlign: "center", marginTop: 80 }}>
+              <h2>Антигороскоп</h2>
+              <p>
+                Никакой астрологии — только случайность и немного иронии.
+              </p>
+
+              <Button size="l" onClick={generateHome}>
+                Получить предсказание
+              </Button>
+
+              <Div style={{ marginTop: 20 }}>
+                Доступно: {available}
+              </Div>
+            </Div>
+          </Panel>
+
+          {/* Знаки */}
+          <Panel id="zodiac">
+            <PanelHeader
+              before={
+                <PanelHeaderButton onClick={() => setContextOpened(!contextOpened)}>
+                  <Icon28Menu />
+                </PanelHeaderButton>
+              }
+            >
+              По знакам зодиака
+            </PanelHeader>
+
+            <PanelHeaderContext opened={contextOpened}>
+              <Menu />
+            </PanelHeaderContext>
+
+            {!selectedSign ? (
+              <Group>
+                {Object.keys(zodiacMessages).map(sign => (
+                  <Cell key={sign} onClick={() => setSelectedSign(sign)}>
+                    {sign.toUpperCase()}
+                  </Cell>
+                ))}
+              </Group>
+            ) : (
+              <Div style={{ textAlign: "center", marginTop: 40 }}>
+                <h3>{selectedSign.toUpperCase()}</h3>
+
+                <Button onClick={() => generateZodiac(selectedSign)}>
+                  Получить предсказание
+                </Button>
+
+                <Button
+                  mode="secondary"
+                  style={{ marginTop: 10 }}
+                  onClick={() => setSelectedSign(null)}
                 >
-                  Антигороскоп
-                </PanelHeader>
+                  Назад
+                </Button>
+              </Div>
+            )}
+          </Panel>
 
-                <Div style={{ textAlign: "center", marginTop: 80 }}>
-                  <h2>Антигороскоп</h2>
-                  <p>
-                    Никакой астрологии — только случайность и немного иронии.
-                  </p>
+          <Panel id="adult">
+            <PanelHeader>18+</PanelHeader>
+            <Div>Раздел в разработке</Div>
+          </Panel>
 
-                  <Button size="l" onClick={generateHome}>
-                    Получить предсказание
-                  </Button>
+          <Panel id="shop">
+            <PanelHeader>Магазин</PanelHeader>
+            <Div>Раздел в разработке</Div>
+          </Panel>
 
-                  <Div style={{ marginTop: 20 }}>
-                    Доступно: {available}
-                  </Div>
-                </Div>
-              </Panel>
+          <Panel id="theme">
+            <PanelHeader>Тема</PanelHeader>
+            <Div>Раздел в разработке</Div>
+          </Panel>
 
-              {/* Знаки зодиака */}
-              <Panel id="zodiac">
-                <PanelHeader
-                  before={
-                    <PanelHeaderButton
-                      onClick={() => setMenuOpen(!menuOpen)}
-                    >
-                      <Icon28Menu />
-                    </PanelHeaderButton>
-                  }
-                >
-                  По знакам зодиака
-                </PanelHeader>
+          <Panel id="about">
+            <PanelHeader>О нас</PanelHeader>
+            <Div>
+              Раздел в разработке. Спасибо, что с нами!
+            </Div>
+          </Panel>
+        </View>
 
-                {!selectedSign ? (
-                  <Group>
-                    {Object.keys(zodiacMessages).map(sign => (
-                      <Cell
-                        key={sign}
-                        onClick={() => setSelectedSign(sign)}
-                      >
-                        {sign.toUpperCase()}
-                      </Cell>
-                    ))}
-                  </Group>
-                ) : (
-                  <Div style={{ textAlign: "center", marginTop: 40 }}>
-                    <h3>{selectedSign.toUpperCase()}</h3>
-
-                    <Button onClick={() => generateZodiac(selectedSign)}>
-                      Получить предсказание
-                    </Button>
-
-                    <Button
-                      mode="secondary"
-                      style={{ marginTop: 10 }}
-                      onClick={() => setSelectedSign(null)}
-                    >
-                      Назад
-                    </Button>
-                  </Div>
-                )}
-              </Panel>
-
-              {/* Заглушки */}
-              <Panel id="adult">
-                <PanelHeader>18+</PanelHeader>
-                <Div>Раздел в разработке</Div>
-              </Panel>
-
-              <Panel id="shop">
-                <PanelHeader>Магазин</PanelHeader>
-                <Div>Раздел в разработке</Div>
-              </Panel>
-
-              <Panel id="theme">
-                <PanelHeader>Тема</PanelHeader>
-                <Div>Раздел в разработке</Div>
-              </Panel>
-
-              <Panel id="about">
-                <PanelHeader>О нас</PanelHeader>
-                <Div>
-                  Раздел в разработке. Спасибо, что с нами!
-                </Div>
-              </Panel>
-            </View>
-          </SplitCol>
-        </SplitLayout>
-
-        {/* Модалки */}
         <PredictionModal
           active={!!prediction}
           text={prediction}
