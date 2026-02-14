@@ -7,7 +7,8 @@ export default function AboutPanel({
   switchPanel
 }) {
   return (
-    <Panel nav="about">
+    <Panel id={id}>
+
       <Header
         title="О нас"
         contextOpened={contextOpened}
