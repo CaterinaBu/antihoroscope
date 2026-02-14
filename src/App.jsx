@@ -1,20 +1,9 @@
 import {
   View,
-  Panel,
-  PanelHeader,
-  PanelHeaderButton,
-  PanelHeaderContext,
-  Button,
-  Div,
   AdaptivityProvider,
   AppRoot,
-  Group,
-  Cell,
-  Radio,
   ConfigProvider
-
 } from "@vkontakte/vkui";
-import { Icon28Menu } from "@vkontakte/icons";
 import { useState, useEffect } from "react";
 import bridge from "@vkontakte/vk-bridge";
 
@@ -23,6 +12,12 @@ import { zodiacMessages } from "./data/zodiacMessages";
 import { adultMessages } from "./data/adultMessages";
 import { usePredictions } from "./hooks/usePredictions";
 import PredictionModal from "./components/PredictionModal";
+
+import HomePanel from "./panels/HomePanel";
+import ZodiacPanel from "./panels/ZodiacPanel";
+import AdultPanel from "./panels/AdultPanel";
+import ThemePanel from "./panels/ThemePanel";
+import AboutPanel from "./panels/AboutPanel";
 
 import "./App.css";
 
@@ -77,17 +72,16 @@ export default function App() {
   }, [adultConfirmed]);
 
   useEffect(() => {
-  document.body.classList.remove("orange", "purple");
+    const root = document.documentElement;
 
-  if (accent === "orange") {
-    document.body.classList.add("orange");
-  }
+    if (accent === "orange") {
+      root.style.setProperty("--vkui--color_accent", "#ff9500");
+    }
 
-  if (accent === "purple") {
-    document.body.classList.add("purple");
-  }
-}, [accent]);
-
+    if (accent === "purple") {
+      root.style.setProperty("--vkui--color_accent", "#8e44ad");
+    }
+  }, [accent]);
 
   // ===== GENERATORS =====
   const generateHome = () => {
@@ -108,236 +102,83 @@ export default function App() {
     setAvailable(prev => prev - 1);
   };
 
-  // ===== ACCENT COLOR =====
-  const accentColor =
-    accent === "orange"
-      ? "#ff9500"
-      : accent === "purple"
-      ? "#8e44ad"
-      : "#3f8ae0";
-
-  // ===== MENU =====
-  const Menu = () => (
-    <Group>
-      <Cell onClick={() => switchPanel("home")}>Предсказания</Cell>
-      <Cell onClick={() => switchPanel("zodiac")}>
-        По знакам зодиака
-      </Cell>
-      <Cell onClick={() => switchPanel("adult")}>18+</Cell>
-      <Cell onClick={() => switchPanel("theme")}>Тема</Cell>
-      <Cell onClick={() => switchPanel("about")}>О нас</Cell>
-    </Group>
-  );
-
   const switchPanel = (panel) => {
     setActivePanel(panel);
     setContextOpened(false);
   };
 
-  // ===== UNIVERSAL HEADER =====
-  const Header = ({ title }) => (
-    <>
-      <PanelHeader
-        before={
-          <PanelHeaderButton
-            onClick={() => setContextOpened(!contextOpened)}
-          >
-            <Icon28Menu />
-          </PanelHeaderButton>
-        }
-      >
-        {title}
-      </PanelHeader>
-
-      <PanelHeaderContext opened={contextOpened}>
-        <Menu />
-      </PanelHeaderContext>
-    </>
-  );
-
   return (
-  <ConfigProvider appearance={theme}>
-    <AdaptivityProvider>
-      <AppRoot>
+    <ConfigProvider appearance={theme}>
+      <AdaptivityProvider>
+        <AppRoot>
+          <View activePanel={activePanel}>
+            <HomePanel
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              generateHome={generateHome}
+              available={available}
+            />
 
+            <ZodiacPanel
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              selectedSign={selectedSign}
+              setSelectedSign={setSelectedSign}
+              generateZodiac={generateZodiac}
+              available={available}
+            />
 
-        <View activePanel={activePanel}>
-          {/* ===== HOME ===== */}
-          <Panel id="home">
-            <Header title="Антигороскоп" />
+            <AdultPanel
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              adultConfirmed={adultConfirmed}
+              setAdultConfirmed={setAdultConfirmed}
+              generateAdult={generateAdult}
+              available={available}
+            />
 
-            <Div style={{ textAlign: "center", marginTop: 80 }}>
-              <h2>Антигороскоп</h2>
-              <p>
-                Никакой астрологии — только случайность и немного иронии.
-              </p>
+            <ThemePanel
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              theme={theme}
+              setTheme={setTheme}
+              accent={accent}
+              setAccent={setAccent}
+            />
 
-              <Button size="l" onClick={generateHome}>
-                Получить предсказание
-              </Button>
+            <AboutPanel
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+            />
+          </View>
 
-              <Div style={{ marginTop: 20 }}>
-                Доступно: {available}
-              </Div>
-            </Div>
-          </Panel>
+          <PredictionModal
+            active={!!prediction}
+            text={prediction}
+            onClose={() => setPrediction(null)}
+            onNew={generateHome}
+          />
 
-          {/* ===== ZODIAC ===== */}
-          <Panel id="zodiac">
-            <Header title="По знакам зодиака" />
+          <PredictionModal
+            active={!!zodiacPrediction}
+            text={zodiacPrediction}
+            onClose={() => setZodiacPrediction(null)}
+            onNew={() => generateZodiac(selectedSign)}
+          />
 
-            <Div>
-              <h3 style={{ textAlign: "center" }}>
-                Выберите знак зодиака
-              </h3>
-
-              <div className="zodiac-grid">
-                {[
-                  { id: "aries", name: "Овен", icon: "♈" },
-                  { id: "taurus", name: "Телец", icon: "♉" },
-                  { id: "gemini", name: "Близнецы", icon: "♊" },
-                  { id: "cancer", name: "Рак", icon: "♋" },
-                  { id: "leo", name: "Лев", icon: "♌" },
-                  { id: "virgo", name: "Дева", icon: "♍" },
-                  { id: "libra", name: "Весы", icon: "♎" },
-                  { id: "scorpio", name: "Скорпион", icon: "♏" },
-                  { id: "sagittarius", name: "Стрелец", icon: "♐" },
-                  { id: "capricorn", name: "Козерог", icon: "♑" },
-                  { id: "aquarius", name: "Водолей", icon: "♒" },
-                  { id: "pisces", name: "Рыбы", icon: "♓" }
-                ].map(sign => (
-                  <div
-                    key={sign.id}
-                    className={`zodiac-card ${
-                      selectedSign === sign.id ? "active" : ""
-                    }`}
-                    onClick={() => setSelectedSign(sign.id)}
-                  >
-                    <div className="zodiac-icon">{sign.icon}</div>
-                    <div className="zodiac-name">{sign.name}</div>
-                  </div>
-                ))}
-              </div>
-
-              <Div style={{ textAlign: "center", marginTop: 30 }}>
-                <Button
-                  size="l"
-                  disabled={!selectedSign}
-                  onClick={() => generateZodiac(selectedSign)}
-                >
-                  Получить предсказание
-                </Button>
-              </Div>
-            </Div>
-          </Panel>
-
-          {/* ===== ADULT ===== */}
-          <Panel id="adult">
-            <Header title="18+" />
-
-            {!adultConfirmed ? (
-              <Div style={{ textAlign: "center", marginTop: 80 }}>
-                <h3>Контент 18+</h3>
-                <p>Подтвердите, что вам исполнилось 18 лет.</p>
-                <Button size="l" onClick={() => setAdultConfirmed(true)}>
-                  Мне есть 18 лет
-                </Button>
-              </Div>
-            ) : (
-              <Div style={{ textAlign: "center", marginTop: 80 }}>
-                <h3>18+ Предсказание</h3>
-                <Button size="l" onClick={generateAdult}>
-                  Получить предсказание
-                </Button>
-                <Div style={{ marginTop: 20 }}>
-                  Доступно: {available}
-                </Div>
-              </Div>
-            )}
-          </Panel>
-
-          {/* ===== THEME ===== */}
-          <Panel id="theme">
-            <Header title="Тема" />
-
-            <Group>
-              <Div><b>Основная тема</b></Div>
-
-              <Radio
-  name="theme"
-  value="light"
-  checked={theme === "light"}
-  onChange={() => setTheme("light")}
->
-  Светлая
-</Radio>
-
-<Radio
-  name="theme"
-  value="dark"
-  checked={theme === "dark"}
-  onChange={() => setTheme("dark")}
->
-  Тёмная
-</Radio>
-
-            </Group>
-
-            <Group>
-              <Div><b>Акцентный цвет</b></Div>
-
-              <Radio
-  name="accent"
-  value="orange"
-  checked={accent === "orange"}
-  onChange={() => setAccent("orange")}
->
-  Оранжевый
-</Radio>
-
-<Radio
-  name="accent"
-  value="purple"
-  checked={accent === "purple"}
-  onChange={() => setAccent("purple")}
->
-  Фиолетовый
-</Radio>
-
-            </Group>
-          </Panel>
-
-          {/* ===== ABOUT ===== */}
-          <Panel id="about">
-            <Header title="О нас" />
-            <Div>Раздел в разработке. Спасибо, что с нами!</Div>
-          </Panel>
-        </View>
-
-        {/* ===== MODALS ===== */}
-        <PredictionModal
-          active={!!prediction}
-          text={prediction}
-          onClose={() => setPrediction(null)}
-          onNew={generateHome}
-        />
-
-        <PredictionModal
-          active={!!zodiacPrediction}
-          text={zodiacPrediction}
-          onClose={() => setZodiacPrediction(null)}
-          onNew={() => generateZodiac(selectedSign)}
-        />
-
-        <PredictionModal
-          active={!!adultPrediction}
-          text={adultPrediction}
-          onClose={() => setAdultPrediction(null)}
-          onNew={generateAdult}
-        />
-      </AppRoot>
-</AdaptivityProvider>
-</ConfigProvider>
-
+          <PredictionModal
+            active={!!adultPrediction}
+            text={adultPrediction}
+            onClose={() => setAdultPrediction(null)}
+            onNew={generateAdult}
+          />
+        </AppRoot>
+      </AdaptivityProvider>
+    </ConfigProvider>
   );
 }
