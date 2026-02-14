@@ -2,6 +2,7 @@ import { Panel, Div, Button } from "@vkontakte/vkui";
 import Header from "../layout/Header";
 
 export default function ZodiacPanel({
+  id,
   contextOpened,
   setContextOpened,
   switchPanel,
