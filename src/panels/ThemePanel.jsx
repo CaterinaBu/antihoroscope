@@ -10,7 +10,7 @@ export default function ThemePanel({
   const { theme, setTheme, accent, setAccent } = useTheme();
 
   return (
-    <Panel id="theme">
+    <Panel nav="theme">
       <Header
         title="Тема"
         contextOpened={contextOpened}
