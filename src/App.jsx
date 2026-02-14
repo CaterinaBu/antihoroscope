@@ -1,17 +1,9 @@
+import { useState } from "react";
 import {
-  View,
   AdaptivityProvider,
   AppRoot,
-  ConfigProvider
+  View
 } from "@vkontakte/vkui";
-import { useState, useEffect } from "react";
-import bridge from "@vkontakte/vk-bridge";
-
-import { messages } from "./data/messages";
-import { zodiacMessages } from "./data/zodiacMessages";
-import { adultMessages } from "./data/adultMessages";
-import { usePredictions } from "./hooks/usePredictions";
-import PredictionModal from "./components/PredictionModal";
 
 import HomePanel from "./panels/HomePanel";
 import ZodiacPanel from "./panels/ZodiacPanel";
@@ -19,167 +11,115 @@ import AdultPanel from "./panels/AdultPanel";
 import ThemePanel from "./panels/ThemePanel";
 import AboutPanel from "./panels/AboutPanel";
 
-import { ThemeProvider, useTheme } from "./context/ThemeContext";
-
-import "./App.css";
-
-/* =============================
-   ОСНОВНОЕ ПРИЛОЖЕНИЕ
-============================= */
-
-function MainApp() {
-  // ===== PREDICTIONS =====
-  const homePredictions = usePredictions(messages);
-  const adultPredictions = usePredictions(adultMessages);
-
-  const zodiacHooks = Object.keys(zodiacMessages).reduce((acc, sign) => {
-    acc[sign] = usePredictions(zodiacMessages[sign]);
-    return acc;
-  }, {});
-
-  // ===== STATE =====
+export default function App() {
+  // Навигация
   const [activePanel, setActivePanel] = useState("home");
+
+  // Меню
   const [contextOpened, setContextOpened] = useState(false);
+
+  // Генерации
   const [available, setAvailable] = useState(5);
 
-  const [prediction, setPrediction] = useState(null);
-  const [zodiacPrediction, setZodiacPrediction] = useState(null);
-  const [adultPrediction, setAdultPrediction] = useState(null);
-
+  // Знак зодиака
   const [selectedSign, setSelectedSign] = useState(null);
 
-  const [adultConfirmed, setAdultConfirmed] = useState(
-    localStorage.getItem("adultConfirmed") === "true"
-  );
+  // Темы
+  const [theme, setTheme] = useState("light");
+  const [accent, setAccent] = useState("orange");
 
-  // ===== EFFECTS =====
-  useEffect(() => {
-    bridge.send("VKWebAppInit");
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem("adultConfirmed", adultConfirmed);
-  }, [adultConfirmed]);
-
-  // ===== GENERATORS =====
-  const generateHome = () => {
-    if (available <= 0) return alert("Нет генераций");
-    setPrediction(homePredictions.getNext());
-    setAvailable(prev => prev - 1);
-  };
-
-  const generateZodiac = (sign) => {
-    if (available <= 0) return alert("Нет генераций");
-    setZodiacPrediction(zodiacHooks[sign].getNext());
-    setAvailable(prev => prev - 1);
-  };
-
-  const generateAdult = () => {
-    if (available <= 0) return alert("Нет генераций");
-    setAdultPrediction(adultPredictions.getNext());
-    setAvailable(prev => prev - 1);
-  };
-
+  // ====== Переключение панели ======
   const switchPanel = (panel) => {
     setActivePanel(panel);
     setContextOpened(false);
   };
 
-  return (
-    <>
-      <View activePanel={activePanel}>
-        <HomePanel
-          contextOpened={contextOpened}
-          setContextOpened={setContextOpened}
-          switchPanel={switchPanel}
-          generateHome={generateHome}
-          available={available}
-        />
+  // ====== Генерация обычного ======
+  const generateHome = () => {
+    if (available <= 0) return;
+    setAvailable((prev) => prev - 1);
+    alert("Предсказание сгенерировано 😉");
+  };
 
-        <ZodiacPanel
-          contextOpened={contextOpened}
-          setContextOpened={setContextOpened}
-          switchPanel={switchPanel}
-          selectedSign={selectedSign}
-          setSelectedSign={setSelectedSign}
-          generateZodiac={generateZodiac}
-          available={available}
-        />
+  // ====== Генерация по знаку ======
+  const generateZodiac = () => {
+    if (!selectedSign) {
+      alert("Выберите знак зодиака");
+      return;
+    }
+    if (available <= 0) return;
+    setAvailable((prev) => prev - 1);
+    alert(`Предсказание для ${selectedSign}`);
+  };
 
-        <AdultPanel
-          contextOpened={contextOpened}
-          setContextOpened={setContextOpened}
-          switchPanel={switchPanel}
-          adultConfirmed={adultConfirmed}
-          setAdultConfirmed={setAdultConfirmed}
-          generateAdult={generateAdult}
-          available={available}
-        />
-
-        <ThemePanel
-          contextOpened={contextOpened}
-          setContextOpened={setContextOpened}
-          switchPanel={switchPanel}
-        />
-
-        <AboutPanel
-          contextOpened={contextOpened}
-          setContextOpened={setContextOpened}
-          switchPanel={switchPanel}
-        />
-      </View>
-
-      {/* ===== MODALS ===== */}
-      <PredictionModal
-        active={!!prediction}
-        text={prediction}
-        onClose={() => setPrediction(null)}
-        onNew={generateHome}
-      />
-
-      <PredictionModal
-        active={!!zodiacPrediction}
-        text={zodiacPrediction}
-        onClose={() => setZodiacPrediction(null)}
-        onNew={() => generateZodiac(selectedSign)}
-      />
-
-      <PredictionModal
-        active={!!adultPrediction}
-        text={adultPrediction}
-        onClose={() => setAdultPrediction(null)}
-        onNew={generateAdult}
-      />
-    </>
-  );
-}
-
-/* =============================
-   ОБЁРТКА С ТЕМОЙ
-============================= */
-
-function ThemeWrapper() {
-  const { theme } = useTheme();
+  // ====== Генерация 18+ ======
+  const generateAdult = () => {
+    if (available <= 0) return;
+    setAvailable((prev) => prev - 1);
+    alert("18+ предсказание 😉");
+  };
 
   return (
-    <ConfigProvider appearance={theme}>
-      <AdaptivityProvider>
-        <AppRoot>
-          <MainApp />
-        </AppRoot>
-      </AdaptivityProvider>
-    </ConfigProvider>
-  );
-}
+    <AdaptivityProvider>
+      <AppRoot
+        appearance={theme === "dark" ? "dark" : "light"}
+      >
+        <div className={`app ${theme} ${accent}`}>
+          <View activePanel={activePanel}>
+            {activePanel === "home" && (
+              <HomePanel
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+                generateHome={generateHome}
+                available={available}
+              />
+            )}
 
-/* =============================
-   ROOT
-============================= */
+            {activePanel === "zodiac" && (
+              <ZodiacPanel
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+                selectedSign={selectedSign}
+                setSelectedSign={setSelectedSign}
+                generateZodiac={generateZodiac}
+                available={available}
+              />
+            )}
 
-export default function App() {
-  return (
-    <ThemeProvider>
-      <ThemeWrapper />
-    </ThemeProvider>
+            {activePanel === "adult" && (
+              <AdultPanel
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+                generateAdult={generateAdult}
+                available={available}
+              />
+            )}
+
+            {activePanel === "theme" && (
+              <ThemePanel
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+                theme={theme}
+                setTheme={setTheme}
+                accent={accent}
+                setAccent={setAccent}
+              />
+            )}
+
+            {activePanel === "about" && (
+              <AboutPanel
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+              />
+            )}
+          </View>
+        </div>
+      </AppRoot>
+    </AdaptivityProvider>
   );
 }
