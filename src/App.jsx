@@ -14,6 +14,8 @@ import {
 import { Icon28Menu } from "@vkontakte/icons";
 import { useState, useEffect } from "react";
 import bridge from "@vkontakte/vk-bridge";
+import "./App.css";
+
 
 import { messages } from "./data/messages";
 import { zodiacMessages } from "./data/zodiacMessages";
