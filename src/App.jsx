@@ -2,11 +2,18 @@ import {
   View,
   Panel,
   PanelHeader,
+  PanelHeaderButton,
   Button,
   Div,
   AdaptivityProvider,
-  AppRoot
+  AppRoot,
+  SplitLayout,
+  SplitCol,
+  Group,
+  Cell,
+  ModalRoot
 } from "@vkontakte/vkui";
+import { Icon28Menu } from "@vkontakte/icons";
 import { useState, useEffect } from "react";
 import bridge from "@vkontakte/vk-bridge";
 import { messages } from "./data/messages";
@@ -16,6 +23,8 @@ import PredictionModal from "./components/PredictionModal";
 export default function App() {
   const { getNext } = usePredictions(messages);
 
+  const [activePanel, setActivePanel] = useState("home");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [available, setAvailable] = useState(5);
   const [prediction, setPrediction] = useState(null);
 
@@ -34,37 +43,8 @@ export default function App() {
     setAvailable(prev => prev - 1);
   };
 
-  return (
-    <AdaptivityProvider>
-      <AppRoot>
-        <View activePanel="main">
-          <Panel id="main">
-            <PanelHeader>Антигороскоп</PanelHeader>
-
-            <Div style={{ textAlign: "center", marginTop: 100 }}>
-              <h2>Антигороскоп</h2>
-              <p>
-                Никакой астрологии — только случайность и немного иронии.
-              </p>
-
-              <Button size="l" onClick={generate}>
-                Получить предсказание
-              </Button>
-
-              <Div style={{ marginTop: 20 }}>
-                Доступно: {available}
-              </Div>
-            </Div>
-
-            <PredictionModal
-              active={!!prediction}
-              text={prediction}
-              onClose={() => setPrediction(null)}
-              onNew={generate}
-            />
-          </Panel>
-        </View>
-      </AppRoot>
-    </AdaptivityProvider>
-  );
-}
+  const Menu = () => (
+    <Group>
+      <Cell onClick={() => setActivePanel("home")}>Предсказания</Cell>
+      <Cell onClick={() => setActivePanel("zodiac")}>По знакам зодиака</Cell>
+      <Cell onClick={() => setActivePanel("adult")}>18+</Cell>
