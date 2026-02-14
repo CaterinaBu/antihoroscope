@@ -9,7 +9,7 @@ export default function HomePanel({
   available
 }) {
   return (
-    <Panel id="home">
+    <Panel nav="home">
       <Header
         title="Антигороскоп"
         contextOpened={contextOpened}
