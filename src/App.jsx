@@ -19,9 +19,15 @@ import AdultPanel from "./panels/AdultPanel";
 import ThemePanel from "./panels/ThemePanel";
 import AboutPanel from "./panels/AboutPanel";
 
+import { ThemeProvider, useTheme } from "./context/ThemeContext";
+
 import "./App.css";
 
-export default function App() {
+/* =============================
+   ОСНОВНОЕ ПРИЛОЖЕНИЕ
+============================= */
+
+function MainApp() {
   // ===== PREDICTIONS =====
   const homePredictions = usePredictions(messages);
   const adultPredictions = usePredictions(adultMessages);
@@ -42,14 +48,6 @@ export default function App() {
 
   const [selectedSign, setSelectedSign] = useState(null);
 
-  const [theme, setTheme] = useState(
-    localStorage.getItem("theme") || "light"
-  );
-
-  const [accent, setAccent] = useState(
-    localStorage.getItem("accent") || "blue"
-  );
-
   const [adultConfirmed, setAdultConfirmed] = useState(
     localStorage.getItem("adultConfirmed") === "true"
   );
@@ -60,28 +58,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("theme", theme);
-  }, [theme]);
-
-  useEffect(() => {
-    localStorage.setItem("accent", accent);
-  }, [accent]);
-
-  useEffect(() => {
     localStorage.setItem("adultConfirmed", adultConfirmed);
   }, [adultConfirmed]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-
-    if (accent === "orange") {
-      root.style.setProperty("--vkui--color_accent", "#ff9500");
-    }
-
-    if (accent === "purple") {
-      root.style.setProperty("--vkui--color_accent", "#8e44ad");
-    }
-  }, [accent]);
 
   // ===== GENERATORS =====
   const generateHome = () => {
@@ -108,77 +86,100 @@ export default function App() {
   };
 
   return (
+    <>
+      <View activePanel={activePanel}>
+        <HomePanel
+          contextOpened={contextOpened}
+          setContextOpened={setContextOpened}
+          switchPanel={switchPanel}
+          generateHome={generateHome}
+          available={available}
+        />
+
+        <ZodiacPanel
+          contextOpened={contextOpened}
+          setContextOpened={setContextOpened}
+          switchPanel={switchPanel}
+          selectedSign={selectedSign}
+          setSelectedSign={setSelectedSign}
+          generateZodiac={generateZodiac}
+          available={available}
+        />
+
+        <AdultPanel
+          contextOpened={contextOpened}
+          setContextOpened={setContextOpened}
+          switchPanel={switchPanel}
+          adultConfirmed={adultConfirmed}
+          setAdultConfirmed={setAdultConfirmed}
+          generateAdult={generateAdult}
+          available={available}
+        />
+
+        <ThemePanel
+          contextOpened={contextOpened}
+          setContextOpened={setContextOpened}
+          switchPanel={switchPanel}
+        />
+
+        <AboutPanel
+          contextOpened={contextOpened}
+          setContextOpened={setContextOpened}
+          switchPanel={switchPanel}
+        />
+      </View>
+
+      {/* ===== MODALS ===== */}
+      <PredictionModal
+        active={!!prediction}
+        text={prediction}
+        onClose={() => setPrediction(null)}
+        onNew={generateHome}
+      />
+
+      <PredictionModal
+        active={!!zodiacPrediction}
+        text={zodiacPrediction}
+        onClose={() => setZodiacPrediction(null)}
+        onNew={() => generateZodiac(selectedSign)}
+      />
+
+      <PredictionModal
+        active={!!adultPrediction}
+        text={adultPrediction}
+        onClose={() => setAdultPrediction(null)}
+        onNew={generateAdult}
+      />
+    </>
+  );
+}
+
+/* =============================
+   ОБЁРТКА С ТЕМОЙ
+============================= */
+
+function ThemeWrapper() {
+  const { theme } = useTheme();
+
+  return (
     <ConfigProvider appearance={theme}>
       <AdaptivityProvider>
         <AppRoot>
-          <View activePanel={activePanel}>
-            <HomePanel
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              generateHome={generateHome}
-              available={available}
-            />
-
-            <ZodiacPanel
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              selectedSign={selectedSign}
-              setSelectedSign={setSelectedSign}
-              generateZodiac={generateZodiac}
-              available={available}
-            />
-
-            <AdultPanel
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              adultConfirmed={adultConfirmed}
-              setAdultConfirmed={setAdultConfirmed}
-              generateAdult={generateAdult}
-              available={available}
-            />
-
-            <ThemePanel
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              theme={theme}
-              setTheme={setTheme}
-              accent={accent}
-              setAccent={setAccent}
-            />
-
-            <AboutPanel
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-            />
-          </View>
-
-          <PredictionModal
-            active={!!prediction}
-            text={prediction}
-            onClose={() => setPrediction(null)}
-            onNew={generateHome}
-          />
-
-          <PredictionModal
-            active={!!zodiacPrediction}
-            text={zodiacPrediction}
-            onClose={() => setZodiacPrediction(null)}
-            onNew={() => generateZodiac(selectedSign)}
-          />
-
-          <PredictionModal
-            active={!!adultPrediction}
-            text={adultPrediction}
-            onClose={() => setAdultPrediction(null)}
-            onNew={generateAdult}
-          />
+          <MainApp />
         </AppRoot>
       </AdaptivityProvider>
     </ConfigProvider>
+  );
+}
+
+/* =============================
+   ROOT
+============================= */
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <ThemeWrapper />
+    </ThemeProvider>
   );
 }
