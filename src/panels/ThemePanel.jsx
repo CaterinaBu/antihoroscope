@@ -3,6 +3,7 @@ import Header from "../layout/Header";
 import { useTheme } from "../context/ThemeContext";
 
 export default function ThemePanel({
+  id,
   contextOpened,
   setContextOpened,
   switchPanel
