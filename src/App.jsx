@@ -137,37 +137,56 @@ export default function App() {
     <Menu />
   </PanelHeaderContext>
 
-  <Group>
-    <Div>
-      <h3>Выберите знак зодиака</h3>
-    </Div>
+  <Div>
+    <h3 style={{ textAlign: "center" }}>
+      Выберите знак зодиака
+    </h3>
+  </Div>
 
+  <Div
+    style={{
+      display: "grid",
+      gridTemplateColumns: "repeat(3, 1fr)",
+      gap: 12
+    }}
+  >
     {[
-      { id: "aries", name: "Овен" },
-      { id: "taurus", name: "Телец" },
-      { id: "gemini", name: "Близнецы" },
-      { id: "cancer", name: "Рак" },
-      { id: "leo", name: "Лев" },
-      { id: "virgo", name: "Дева" },
-      { id: "libra", name: "Весы" },
-      { id: "scorpio", name: "Скорпион" },
-      { id: "sagittarius", name: "Стрелец" },
-      { id: "capricorn", name: "Козерог" },
-      { id: "aquarius", name: "Водолей" },
-      { id: "pisces", name: "Рыбы" }
+      { id: "aries", name: "Овен", icon: "♈" },
+      { id: "taurus", name: "Телец", icon: "♉" },
+      { id: "gemini", name: "Близнецы", icon: "♊" },
+      { id: "cancer", name: "Рак", icon: "♋" },
+      { id: "leo", name: "Лев", icon: "♌" },
+      { id: "virgo", name: "Дева", icon: "♍" },
+      { id: "libra", name: "Весы", icon: "♎" },
+      { id: "scorpio", name: "Скорпион", icon: "♏" },
+      { id: "sagittarius", name: "Стрелец", icon: "♐" },
+      { id: "capricorn", name: "Козерог", icon: "♑" },
+      { id: "aquarius", name: "Водолей", icon: "♒" },
+      { id: "pisces", name: "Рыбы", icon: "♓" }
     ].map(sign => (
-      <Cell
+      <div
         key={sign.id}
-        selectable
-        selected={selectedSign === sign.id}
         onClick={() => setSelectedSign(sign.id)}
+        style={{
+          padding: 12,
+          borderRadius: 12,
+          textAlign: "center",
+          cursor: "pointer",
+          background:
+            selectedSign === sign.id ? "#e1e8ff" : "#f2f3f5",
+          border:
+            selectedSign === sign.id
+              ? "2px solid #3f8ae0"
+              : "2px solid transparent"
+        }}
       >
-        {sign.name}
-      </Cell>
+        <div style={{ fontSize: 28 }}>{sign.icon}</div>
+        <div style={{ marginTop: 6 }}>{sign.name}</div>
+      </div>
     ))}
-  </Group>
+  </Div>
 
-  <Div style={{ textAlign: "center", marginTop: 20 }}>
+  <Div style={{ textAlign: "center", marginTop: 30 }}>
     <Button
       size="l"
       disabled={!selectedSign}
