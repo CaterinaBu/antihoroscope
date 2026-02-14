@@ -143,8 +143,9 @@ export default function App() {
     <AdaptivityProvider>
       <AppRoot
         appearance={theme}
-        style={{ "--vkui--color_accent": accentColor }}
+        scheme={theme === "dark" ? "space_gray" : "bright_light"}
       >
+
         <View activePanel={activePanel}>
           {/* ===== HOME ===== */}
           <Panel id="home">
