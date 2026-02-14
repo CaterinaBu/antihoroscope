@@ -10,7 +10,9 @@ import {
   AppRoot,
   Group,
   Cell,
-  Radio
+  Radio,
+  ConfigProvider
+
 } from "@vkontakte/vkui";
 import { Icon28Menu } from "@vkontakte/icons";
 import { useState, useEffect } from "react";
@@ -154,11 +156,10 @@ export default function App() {
   );
 
   return (
+  <ConfigProvider appearance={theme}>
     <AdaptivityProvider>
-      <AppRoot
-        appearance={theme}
-        scheme={theme === "dark" ? "space_gray" : "bright_light"}
-      >
+      <AppRoot>
+
 
         <View activePanel={activePanel}>
           {/* ===== HOME ===== */}
@@ -335,6 +336,8 @@ export default function App() {
           onNew={generateAdult}
         />
       </AppRoot>
-    </AdaptivityProvider>
+</AdaptivityProvider>
+</ConfigProvider>
+
   );
 }
