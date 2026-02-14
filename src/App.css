@@ -51,3 +51,28 @@
   font-weight: 500;
   font-size: 15px;
 }
+
+/* ===== Animation ===== */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.zodiac-card {
+  padding: 18px 10px;
+  border-radius: 18px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--vkui--color_background_secondary);
+  transition: all 0.25s ease;
+  border: 2px solid transparent;
+  animation: fadeUp 0.4s ease forwards;
+}
+
