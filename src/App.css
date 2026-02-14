@@ -76,3 +76,15 @@
   animation: fadeUp 0.4s ease forwards;
 }
 
+:root {
+  --accent-orange: #ff9500;
+  --accent-purple: #8e44ad;
+}
+
+body.orange {
+  --vkui--color_accent: var(--accent-orange);
+}
+
+body.purple {
+  --vkui--color_accent: var(--accent-purple);
+}
