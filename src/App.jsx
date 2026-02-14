@@ -17,6 +17,7 @@ import bridge from "@vkontakte/vk-bridge";
 
 import { messages } from "./data/messages";
 import { zodiacMessages } from "./data/zodiacMessages";
+import { adultMessages } from "./data/adultMessages";
 import { usePredictions } from "./hooks/usePredictions";
 import PredictionModal from "./components/PredictionModal";
 
@@ -24,6 +25,7 @@ import "./App.css";
 
 export default function App() {
   const homePredictions = usePredictions(messages);
+  const adultPredictions = usePredictions(adultMessages);
 
   const zodiacHooks = Object.keys(zodiacMessages).reduce((acc, sign) => {
     acc[sign] = usePredictions(zodiacMessages[sign]);
@@ -36,32 +38,39 @@ export default function App() {
 
   const [prediction, setPrediction] = useState(null);
   const [zodiacPrediction, setZodiacPrediction] = useState(null);
+  const [adultPrediction, setAdultPrediction] = useState(null);
+
   const [selectedSign, setSelectedSign] = useState(null);
 
   // ===== ТЕМА =====
-const [theme, setTheme] = useState(
-  localStorage.getItem("theme") || "light"
-);
+  const [theme, setTheme] = useState(
+    localStorage.getItem("theme") || "light"
+  );
 
-const [accent, setAccent] = useState(
-  localStorage.getItem("accent") || "blue"
-);
+  const [accent, setAccent] = useState(
+    localStorage.getItem("accent") || "blue"
+  );
 
+  // ===== 18+ =====
+  const [adultConfirmed, setAdultConfirmed] = useState(
+    localStorage.getItem("adultConfirmed") === "true"
+  );
 
   useEffect(() => {
     bridge.send("VKWebAppInit");
   }, []);
 
-  // Сохраняем тему при изменении
-useEffect(() => {
-  localStorage.setItem("theme", theme);
-}, [theme]);
+  useEffect(() => {
+    localStorage.setItem("theme", theme);
+  }, [theme]);
 
-// Сохраняем акцент при изменении
-useEffect(() => {
-  localStorage.setItem("accent", accent);
-}, [accent]);
+  useEffect(() => {
+    localStorage.setItem("accent", accent);
+  }, [accent]);
 
+  useEffect(() => {
+    localStorage.setItem("adultConfirmed", adultConfirmed);
+  }, [adultConfirmed]);
 
   const generateHome = () => {
     if (available <= 0) {
@@ -69,8 +78,7 @@ useEffect(() => {
       return;
     }
 
-    const text = homePredictions.getNext();
-    setPrediction(text);
+    setPrediction(homePredictions.getNext());
     setAvailable(prev => prev - 1);
   };
 
@@ -80,10 +88,26 @@ useEffect(() => {
       return;
     }
 
-    const text = zodiacHooks[sign].getNext();
-    setZodiacPrediction(text);
+    setZodiacPrediction(zodiacHooks[sign].getNext());
     setAvailable(prev => prev - 1);
   };
+
+  const generateAdult = () => {
+    if (available <= 0) {
+      alert("Нет генераций");
+      return;
+    }
+
+    setAdultPrediction(adultPredictions.getNext());
+    setAvailable(prev => prev - 1);
+  };
+
+  const accentColor =
+    accent === "orange"
+      ? "#ff9500"
+      : accent === "purple"
+      ? "#8e44ad"
+      : "#3f8ae0";
 
   const Menu = () => (
     <Group>
@@ -93,6 +117,9 @@ useEffect(() => {
       <Cell onClick={() => { setActivePanel("zodiac"); setContextOpened(false); }}>
         По знакам зодиака
       </Cell>
+      <Cell onClick={() => { setActivePanel("adult"); setContextOpened(false); }}>
+        18+
+      </Cell>
       <Cell onClick={() => { setActivePanel("theme"); setContextOpened(false); }}>
         Тема
       </Cell>
@@ -101,13 +128,6 @@ useEffect(() => {
       </Cell>
     </Group>
   );
-
-  const accentColor =
-    accent === "orange"
-      ? "#ff9500"
-      : accent === "purple"
-      ? "#8e44ad"
-      : "#3f8ae0";
 
   return (
     <AdaptivityProvider>
@@ -148,21 +168,9 @@ useEffect(() => {
             </Div>
           </Panel>
 
-          {/* ===== ЗНАКИ ЗОДИАКА ===== */}
+          {/* ===== ЗНАКИ ===== */}
           <Panel id="zodiac">
-            <PanelHeader
-              before={
-                <PanelHeaderButton onClick={() => setContextOpened(!contextOpened)}>
-                  <Icon28Menu />
-                </PanelHeaderButton>
-              }
-            >
-              По знакам зодиака
-            </PanelHeader>
-
-            <PanelHeaderContext opened={contextOpened}>
-              <Menu />
-            </PanelHeaderContext>
+            <PanelHeader>По знакам зодиака</PanelHeader>
 
             <Div>
               <h3 style={{ textAlign: "center" }}>
@@ -207,6 +215,31 @@ useEffect(() => {
                 </Button>
               </Div>
             </Div>
+          </Panel>
+
+          {/* ===== 18+ ===== */}
+          <Panel id="adult">
+            <PanelHeader>18+</PanelHeader>
+
+            {!adultConfirmed ? (
+              <Div style={{ textAlign: "center", marginTop: 80 }}>
+                <h3>Контент 18+</h3>
+                <p>Подтвердите, что вам исполнилось 18 лет.</p>
+                <Button size="l" onClick={() => setAdultConfirmed(true)}>
+                  Мне есть 18 лет
+                </Button>
+              </Div>
+            ) : (
+              <Div style={{ textAlign: "center", marginTop: 80 }}>
+                <h3>18+ Предсказание</h3>
+                <Button size="l" onClick={generateAdult}>
+                  Получить предсказание
+                </Button>
+                <Div style={{ marginTop: 20 }}>
+                  Доступно: {available}
+                </Div>
+              </Div>
+            )}
           </Panel>
 
           {/* ===== ТЕМА ===== */}
@@ -275,6 +308,13 @@ useEffect(() => {
           text={zodiacPrediction}
           onClose={() => setZodiacPrediction(null)}
           onNew={() => generateZodiac(selectedSign)}
+        />
+
+        <PredictionModal
+          active={!!adultPrediction}
+          text={adultPrediction}
+          onClose={() => setAdultPrediction(null)}
+          onNew={generateAdult}
         />
       </AppRoot>
     </AdaptivityProvider>
