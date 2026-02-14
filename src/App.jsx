@@ -19,6 +19,8 @@ import bridge from "@vkontakte/vk-bridge";
 import { messages } from "./data/messages";
 import { usePredictions } from "./hooks/usePredictions";
 import PredictionModal from "./components/PredictionModal";
+import { zodiacMessages } from "./data/zodiacMessages";
+
 
 export default function App() {
   const { getNext } = usePredictions(messages);
