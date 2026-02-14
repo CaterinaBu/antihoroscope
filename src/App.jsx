@@ -24,6 +24,7 @@ import PredictionModal from "./components/PredictionModal";
 import "./App.css";
 
 export default function App() {
+  // ===== PREDICTIONS =====
   const homePredictions = usePredictions(messages);
   const adultPredictions = usePredictions(adultMessages);
 
@@ -32,6 +33,7 @@ export default function App() {
     return acc;
   }, {});
 
+  // ===== STATE =====
   const [activePanel, setActivePanel] = useState("home");
   const [contextOpened, setContextOpened] = useState(false);
   const [available, setAvailable] = useState(5);
@@ -42,7 +44,6 @@ export default function App() {
 
   const [selectedSign, setSelectedSign] = useState(null);
 
-  // ===== ТЕМА =====
   const [theme, setTheme] = useState(
     localStorage.getItem("theme") || "light"
   );
@@ -51,11 +52,11 @@ export default function App() {
     localStorage.getItem("accent") || "blue"
   );
 
-  // ===== 18+ =====
   const [adultConfirmed, setAdultConfirmed] = useState(
     localStorage.getItem("adultConfirmed") === "true"
   );
 
+  // ===== EFFECTS =====
   useEffect(() => {
     bridge.send("VKWebAppInit");
   }, []);
@@ -72,36 +73,26 @@ export default function App() {
     localStorage.setItem("adultConfirmed", adultConfirmed);
   }, [adultConfirmed]);
 
+  // ===== GENERATORS =====
   const generateHome = () => {
-    if (available <= 0) {
-      alert("Нет генераций");
-      return;
-    }
-
+    if (available <= 0) return alert("Нет генераций");
     setPrediction(homePredictions.getNext());
     setAvailable(prev => prev - 1);
   };
 
   const generateZodiac = (sign) => {
-    if (available <= 0) {
-      alert("Нет генераций");
-      return;
-    }
-
+    if (available <= 0) return alert("Нет генераций");
     setZodiacPrediction(zodiacHooks[sign].getNext());
     setAvailable(prev => prev - 1);
   };
 
   const generateAdult = () => {
-    if (available <= 0) {
-      alert("Нет генераций");
-      return;
-    }
-
+    if (available <= 0) return alert("Нет генераций");
     setAdultPrediction(adultPredictions.getNext());
     setAvailable(prev => prev - 1);
   };
 
+  // ===== ACCENT COLOR =====
   const accentColor =
     accent === "orange"
       ? "#ff9500"
@@ -109,24 +100,43 @@ export default function App() {
       ? "#8e44ad"
       : "#3f8ae0";
 
+  // ===== MENU =====
   const Menu = () => (
     <Group>
-      <Cell onClick={() => { setActivePanel("home"); setContextOpened(false); }}>
-        Предсказания
-      </Cell>
-      <Cell onClick={() => { setActivePanel("zodiac"); setContextOpened(false); }}>
+      <Cell onClick={() => switchPanel("home")}>Предсказания</Cell>
+      <Cell onClick={() => switchPanel("zodiac")}>
         По знакам зодиака
       </Cell>
-      <Cell onClick={() => { setActivePanel("adult"); setContextOpened(false); }}>
-        18+
-      </Cell>
-      <Cell onClick={() => { setActivePanel("theme"); setContextOpened(false); }}>
-        Тема
-      </Cell>
-      <Cell onClick={() => { setActivePanel("about"); setContextOpened(false); }}>
-        О нас
-      </Cell>
+      <Cell onClick={() => switchPanel("adult")}>18+</Cell>
+      <Cell onClick={() => switchPanel("theme")}>Тема</Cell>
+      <Cell onClick={() => switchPanel("about")}>О нас</Cell>
     </Group>
+  );
+
+  const switchPanel = (panel) => {
+    setActivePanel(panel);
+    setContextOpened(false);
+  };
+
+  // ===== UNIVERSAL HEADER =====
+  const Header = ({ title }) => (
+    <>
+      <PanelHeader
+        before={
+          <PanelHeaderButton
+            onClick={() => setContextOpened(!contextOpened)}
+          >
+            <Icon28Menu />
+          </PanelHeaderButton>
+        }
+      >
+        {title}
+      </PanelHeader>
+
+      <PanelHeaderContext opened={contextOpened}>
+        <Menu />
+      </PanelHeaderContext>
+    </>
   );
 
   return (
@@ -136,21 +146,9 @@ export default function App() {
         style={{ "--vkui--color_accent": accentColor }}
       >
         <View activePanel={activePanel}>
-          {/* ===== ГЛАВНАЯ ===== */}
+          {/* ===== HOME ===== */}
           <Panel id="home">
-            <PanelHeader
-              before={
-                <PanelHeaderButton onClick={() => setContextOpened(!contextOpened)}>
-                  <Icon28Menu />
-                </PanelHeaderButton>
-              }
-            >
-              Антигороскоп
-            </PanelHeader>
-
-            <PanelHeaderContext opened={contextOpened}>
-              <Menu />
-            </PanelHeaderContext>
+            <Header title="Антигороскоп" />
 
             <Div style={{ textAlign: "center", marginTop: 80 }}>
               <h2>Антигороскоп</h2>
@@ -168,9 +166,9 @@ export default function App() {
             </Div>
           </Panel>
 
-          {/* ===== ЗНАКИ ===== */}
+          {/* ===== ZODIAC ===== */}
           <Panel id="zodiac">
-            <PanelHeader>По знакам зодиака</PanelHeader>
+            <Header title="По знакам зодиака" />
 
             <Div>
               <h3 style={{ textAlign: "center" }}>
@@ -217,9 +215,9 @@ export default function App() {
             </Div>
           </Panel>
 
-          {/* ===== 18+ ===== */}
+          {/* ===== ADULT ===== */}
           <Panel id="adult">
-            <PanelHeader>18+</PanelHeader>
+            <Header title="18+" />
 
             {!adultConfirmed ? (
               <Div style={{ textAlign: "center", marginTop: 80 }}>
@@ -242,26 +240,18 @@ export default function App() {
             )}
           </Panel>
 
-          {/* ===== ТЕМА ===== */}
+          {/* ===== THEME ===== */}
           <Panel id="theme">
-            <PanelHeader>Тема</PanelHeader>
+            <Header title="Тема" />
 
             <Group>
               <Div><b>Основная тема</b></Div>
 
-              <Cell
-                selectable
-                selected={theme === "light"}
-                onClick={() => setTheme("light")}
-              >
+              <Cell selectable selected={theme === "light"} onClick={() => setTheme("light")}>
                 Светлая
               </Cell>
 
-              <Cell
-                selectable
-                selected={theme === "dark"}
-                onClick={() => setTheme("dark")}
-              >
+              <Cell selectable selected={theme === "dark"} onClick={() => setTheme("dark")}>
                 Тёмная
               </Cell>
             </Group>
@@ -269,33 +259,24 @@ export default function App() {
             <Group>
               <Div><b>Акцентный цвет</b></Div>
 
-              <Cell
-                selectable
-                selected={accent === "orange"}
-                onClick={() => setAccent("orange")}
-              >
+              <Cell selectable selected={accent === "orange"} onClick={() => setAccent("orange")}>
                 Оранжевый
               </Cell>
 
-              <Cell
-                selectable
-                selected={accent === "purple"}
-                onClick={() => setAccent("purple")}
-              >
+              <Cell selectable selected={accent === "purple"} onClick={() => setAccent("purple")}>
                 Фиолетовый
               </Cell>
             </Group>
           </Panel>
 
-          {/* ===== О НАС ===== */}
+          {/* ===== ABOUT ===== */}
           <Panel id="about">
-            <PanelHeader>О нас</PanelHeader>
-            <Div>
-              Раздел в разработке. Спасибо, что с нами!
-            </Div>
+            <Header title="О нас" />
+            <Div>Раздел в разработке. Спасибо, что с нами!</Div>
           </Panel>
         </View>
 
+        {/* ===== MODALS ===== */}
         <PredictionModal
           active={!!prediction}
           text={prediction}
