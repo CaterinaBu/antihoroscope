@@ -9,7 +9,8 @@ import {
   AdaptivityProvider,
   AppRoot,
   Group,
-  Cell
+  Cell,
+  Radio
 } from "@vkontakte/vkui";
 import { Icon28Menu } from "@vkontakte/icons";
 import { useState, useEffect } from "react";
@@ -261,25 +262,47 @@ export default function App() {
             <Group>
               <Div><b>Основная тема</b></Div>
 
-              <Cell selectable selected={theme === "light"} onClick={() => setTheme("light")}>
-                Светлая
-              </Cell>
+              <Radio
+  name="theme"
+  value="light"
+  checked={theme === "light"}
+  onChange={() => setTheme("light")}
+>
+  Светлая
+</Radio>
 
-              <Cell selectable selected={theme === "dark"} onClick={() => setTheme("dark")}>
-                Тёмная
-              </Cell>
+<Radio
+  name="theme"
+  value="dark"
+  checked={theme === "dark"}
+  onChange={() => setTheme("dark")}
+>
+  Тёмная
+</Radio>
+
             </Group>
 
             <Group>
               <Div><b>Акцентный цвет</b></Div>
 
-              <Cell selectable selected={accent === "orange"} onClick={() => setAccent("orange")}>
-                Оранжевый
-              </Cell>
+              <Radio
+  name="accent"
+  value="orange"
+  checked={accent === "orange"}
+  onChange={() => setAccent("orange")}
+>
+  Оранжевый
+</Radio>
 
-              <Cell selectable selected={accent === "purple"} onClick={() => setAccent("purple")}>
-                Фиолетовый
-              </Cell>
+<Radio
+  name="accent"
+  value="purple"
+  checked={accent === "purple"}
+  onChange={() => setAccent("purple")}
+>
+  Фиолетовый
+</Radio>
+
             </Group>
           </Panel>
 
