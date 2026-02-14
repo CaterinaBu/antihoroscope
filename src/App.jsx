@@ -73,6 +73,19 @@ export default function App() {
     localStorage.setItem("adultConfirmed", adultConfirmed);
   }, [adultConfirmed]);
 
+  useEffect(() => {
+  document.body.classList.remove("orange", "purple");
+
+  if (accent === "orange") {
+    document.body.classList.add("orange");
+  }
+
+  if (accent === "purple") {
+    document.body.classList.add("purple");
+  }
+}, [accent]);
+
+
   // ===== GENERATORS =====
   const generateHome = () => {
     if (available <= 0) return alert("Нет генераций");
