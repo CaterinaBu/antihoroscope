@@ -39,12 +39,29 @@ export default function App() {
   const [selectedSign, setSelectedSign] = useState(null);
 
   // ===== ТЕМА =====
-  const [theme, setTheme] = useState("light");
-  const [accent, setAccent] = useState("blue");
+const [theme, setTheme] = useState(
+  localStorage.getItem("theme") || "light"
+);
+
+const [accent, setAccent] = useState(
+  localStorage.getItem("accent") || "blue"
+);
+
 
   useEffect(() => {
     bridge.send("VKWebAppInit");
   }, []);
+
+  // Сохраняем тему при изменении
+useEffect(() => {
+  localStorage.setItem("theme", theme);
+}, [theme]);
+
+// Сохраняем акцент при изменении
+useEffect(() => {
+  localStorage.setItem("accent", accent);
+}, [accent]);
+
 
   const generateHome = () => {
     if (available <= 0) {
