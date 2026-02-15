@@ -1,4 +1,10 @@
-import { PanelHeader, PanelHeaderButton, Button } from "@vkontakte/vkui";
+import {
+  PanelHeader,
+  PanelHeaderButton,
+  Button,
+  Text
+} from "@vkontakte/vkui";
+
 import { Icon28Menu } from "@vkontakte/icons";
 
 export default function AppHeader({
@@ -18,26 +24,43 @@ export default function AppHeader({
         </PanelHeaderButton>
       }
     >
-      {title}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          width: "100%"
+        }}
+      >
+        {/* Название */}
+        <div style={{ fontWeight: 600 }}>{title}</div>
 
-      <div style={{
-        position: "absolute",
-        right: 12,
-        display: "flex",
-        alignItems: "center",
-        gap: 8
-      }}>
-        <span>Доступно: {available}</span>
+        {/* Правая часть */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12
+          }}
+        >
+          <Text weight="regular">
+            Доступно: {available}
+          </Text>
 
-        {timeLeft === 0 ? (
-          <Button size="s" mode="primary" onClick={handleFree}>
-            Бесплатно
-          </Button>
-        ) : (
-          <span style={{ fontSize: 12 }}>
-            {formatTime(timeLeft)}
-          </span>
-        )}
+          {timeLeft > 0 ? (
+            <Text style={{ opacity: 0.6 }}>
+              {formatTime(timeLeft)}
+            </Text>
+          ) : (
+            <Button
+              size="s"
+              mode="primary"
+              onClick={handleFree}
+            >
+              Бесплатно
+            </Button>
+          )}
+        </div>
       </div>
     </PanelHeader>
   );
