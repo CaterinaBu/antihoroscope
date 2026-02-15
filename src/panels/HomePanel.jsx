@@ -1,4 +1,5 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
+import AppHeader from "../components/AppHeader";
 
 export default function HomePanel({
   id,
@@ -11,6 +12,12 @@ export default function HomePanel({
   return (
     <Panel id={id}>
 
+      <AppHeader
+        title="Антигороскоп"
+        available={available}
+        onFreeClick={onFreeClick}
+        timeLeft={timeLeft}
+      />
 
       <Div style={{ textAlign: "center", marginTop: 80 }}>
         <h2>Антигороскоп</h2>
