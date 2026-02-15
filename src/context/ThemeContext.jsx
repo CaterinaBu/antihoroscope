@@ -3,26 +3,30 @@ import { createContext, useContext, useState, useEffect } from "react";
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-  // Читаем из localStorage при старте
   const [theme, setTheme] = useState(
     localStorage.getItem("theme") || "light"
   );
 
   const [accent, setAccent] = useState(
-    localStorage.getItem("accent") || "blue"
+    localStorage.getItem("accent") || "orange"
   );
 
-  // Сохраняем при изменении
   useEffect(() => {
+    document.body.classList.remove("light", "dark");
+    document.body.classList.add(theme);
     localStorage.setItem("theme", theme);
   }, [theme]);
 
   useEffect(() => {
+    document.body.classList.remove("orange", "purple");
+    document.body.classList.add(accent);
     localStorage.setItem("accent", accent);
   }, [accent]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, accent, setAccent }}>
+    <ThemeContext.Provider
+      value={{ theme, setTheme, accent, setAccent }}
+    >
       {children}
     </ThemeContext.Provider>
   );
