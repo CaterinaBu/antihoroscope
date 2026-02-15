@@ -31,9 +31,13 @@ export default function App() {
 
   // ===== Бесплатная генерация =====
   const {
-    available,
-    addGeneration
-  } = useFreeGeneration();
+  available,
+  handleFree,
+  timeLeft,
+  formatTime,
+  addGeneration,
+  decreaseGeneration
+} = useFreeGeneration();
 
   // ===== Предсказания =====
   const {
