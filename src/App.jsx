@@ -23,23 +23,25 @@ export default function App() {
 
   const { theme } = useTheme();
 
-  // 👇 вот тут получаем ВСЁ из хука
+  // ⬇️ ТАЙМЕР (только таймер)
   const {
-    available,
-    handleFree,
     timeLeft,
-    formatTime,
-    decreaseGeneration
+    isAvailable,
+    handleFree,
+    formatTime
   } = useFreeGeneration();
 
+  // ⬇️ ПРЕДСКАЗАНИЯ (здесь available!)
   const {
+    available,
+    addGeneration,
     activeModal,
     currentMessage,
     closeModal,
     generateHome,
     generateZodiac,
     generateAdult
-  } = usePredictions(decreaseGeneration);
+  } = usePredictions();
 
   return (
     <AdaptivityProvider>
@@ -49,9 +51,10 @@ export default function App() {
           activePanel={activePanel}
           switchPanel={switchPanel}
           available={available}
-          handleFree={handleFree}
+          isFreeAvailable={isAvailable}
           timeLeft={timeLeft}
           formatTime={formatTime}
+          onFreeClick={() => handleFree(addGeneration)}
         />
 
         <PredictionModal
