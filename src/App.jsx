@@ -81,48 +81,45 @@ export default function App() {
   };
 
   return (
-    <AdaptivityProvider>
-      <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
-        <div className={`app ${theme} ${accent}`}>
-          <View activePanel={activePanel}>
-            <HomePanel
-              id="home"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              generateHome={generateHome}
-              available={available}
-            />
+  <AdaptivityProvider>
+    <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
+      <div className={`app ${theme} ${accent}`}>
 
-            
+        <View activePanel={activePanel}>
+          <HomePanel
+            id="home"
+            contextOpened={contextOpened}
+            setContextOpened={setContextOpened}
+            switchPanel={switchPanel}
+            generateHome={generateHome}
+            available={available}
+          />
+        </View>
 
-            
-            
+        {/* 🔥 ВАЖНО: ModalRoot должен быть ЗДЕСЬ */}
+        <ModalRoot activeModal={activeModal}>
+          <ModalCard
+            id="message"
+            onClose={() => setActiveModal(null)}
+            header="Ваше предсказание"
+          >
+            <div style={{ marginBottom: 20 }}>
+              {currentMessage}
+            </div>
 
-            
-            <ModalRoot activeModal={activeModal}>
-              <ModalCard
-                id="message"
-                onClose={() => setActiveModal(null)}
-                header="Ваше предсказание"
-              >
-                <div style={{ marginBottom: 20 }}>
-                  {currentMessage}
-                </div>
+            <Button
+              stretched
+              mode="primary"
+              onClick={() => setActiveModal(null)}
+            >
+              Закрыть
+            </Button>
+          </ModalCard>
+        </ModalRoot>
 
-                <Button
-                  stretched
-                  mode="primary"
-                  onClick={() => setActiveModal(null)}
-                >
-                  Закрыть
-                </Button>
-              </ModalCard>
-            </ModalRoot>
+      </div>
+    </AppRoot>
+  </AdaptivityProvider>
+);
 
-          </View>
-        </div>
-      </AppRoot>
-    </AdaptivityProvider>
-  );
 }
