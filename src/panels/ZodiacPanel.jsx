@@ -1,5 +1,4 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
-import Header from "../layout/Header";
 
 export default function ZodiacPanel({
   id,
@@ -28,18 +27,6 @@ export default function ZodiacPanel({
 
   return (
     <Panel id={id}>
-
-      <Header
-  title="Антигороскоп"
-  contextOpened={contextOpened}
-  setContextOpened={setContextOpened}
-  switchPanel={switchPanel}
-  available={available}
-
-        timeLeft={timeLeft}
-  handleFree={() => handleFree(addGeneration)}
-  formatTime={formatTime}
-/>
 
 
       <Div>
