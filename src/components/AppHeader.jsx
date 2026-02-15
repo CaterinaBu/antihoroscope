@@ -53,12 +53,14 @@ export default function AppHeader({
 
         {timeLeft === 0 ? (
           <Button
-            size="s"
-            mode="primary"
-            onClick={addGeneration}
-          >
-            Бесплатно
-          </Button>
+  size="s"
+  mode="primary"
+  disabled={timeLeft > 0}
+  onClick={onFreeClick}
+>
+  {timeLeft > 0 ? formatTime(timeLeft) : "Бесплатно"}
+</Button>
+
         ) : (
           <span style={{ fontSize: 12 }}>
             {formatTime(timeLeft)}
