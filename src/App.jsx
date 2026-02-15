@@ -4,7 +4,8 @@ import {
   AppRoot,
   View,
   ActionSheet,
-  ActionSheetItem
+  ActionSheetItem,
+  ConfigProvider
 } from "@vkontakte/vkui";
 
 import AppHeader from "./components/AppHeader";
@@ -29,7 +30,8 @@ export default function App() {
     setMenuOpened(false);
   };
 
-  const { theme } = useTheme();
+  const { theme, accent } = useTheme();
+
   const { available } = useFreeGeneration();
 
   const {
@@ -42,11 +44,13 @@ export default function App() {
   } = usePredictions();
 
   return (
-    <AdaptivityProvider>
-      <AppRoot
-  key={theme}
-  appearance={theme === "dark" ? "dark" : "light"}
+    <ConfigProvider
+  appearance={theme}
+  accent={accent}
 >
+  <AdaptivityProvider>
+    <AppRoot>
+
 
 
         {/* Хедер */}
@@ -92,7 +96,9 @@ export default function App() {
           <AboutPanel id="about" />
         </View>
 
-      </AppRoot>
-    </AdaptivityProvider>
+          </AppRoot>
+  </AdaptivityProvider>
+</ConfigProvider>
+
   );
 }
