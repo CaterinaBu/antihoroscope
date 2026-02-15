@@ -15,48 +15,47 @@ import { useFreeGeneration } from "./hooks/useFreeGeneration";
 import { usePredictions } from "./hooks/usePredictions";
 
 export default function App() {
+  // ===== Навигация =====
   const [activePanel, setActivePanel] = useState("home");
 
   const switchPanel = (panel) => {
     setActivePanel(panel);
   };
 
+  // ===== Темы =====
   const { theme } = useTheme();
 
-  // ⬇️ ТАЙМЕР (только таймер)
-  const {
-  available,
-  handleFree,
-  timeLeft,
-  formatTime
-} = useFreeGeneration();
-
-
-  // ⬇️ ПРЕДСКАЗАНИЯ (здесь available!)
+  // ===== Генерации (ОДИН источник правды) =====
   const {
     available,
     addGeneration,
+    handleFree,
+    timeLeft,
+    formatTime
+  } = useFreeGeneration();
+
+  // ===== Предсказания =====
+  const {
     activeModal,
     currentMessage,
     closeModal,
     generateHome,
     generateZodiac,
     generateAdult
-  } = usePredictions();
+  } = usePredictions(addGeneration);
 
   return (
     <AdaptivityProvider>
       <AppRoot appearance={theme}>
 
         <AppHeader
-  activePanel={activePanel}
-  switchPanel={switchPanel}
-  available={available}
-  handleFree={handleFree}
-  timeLeft={timeLeft}
-  formatTime={formatTime}
-/>
-
+          activePanel={activePanel}
+          switchPanel={switchPanel}
+          available={available}
+          handleFree={handleFree}
+          timeLeft={timeLeft}
+          formatTime={formatTime}
+        />
 
         <PredictionModal
           activeModal={activeModal}
@@ -65,10 +64,26 @@ export default function App() {
         />
 
         <View activePanel={activePanel}>
-          <HomePanel id="home" generate={generateHome} />
-          <ZodiacPanel id="zodiac" generate={generateZodiac} />
-          <AdultPanel id="adult" generate={generateAdult} />
+          <HomePanel
+            id="home"
+            generate={generateHome}
+            available={available}
+          />
+
+          <ZodiacPanel
+            id="zodiac"
+            generate={generateZodiac}
+            available={available}
+          />
+
+          <AdultPanel
+            id="adult"
+            generate={generateAdult}
+            available={available}
+          />
+
           <ThemePanel id="theme" />
+
           <AboutPanel id="about" />
         </View>
 
