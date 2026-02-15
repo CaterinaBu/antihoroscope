@@ -94,6 +94,17 @@ export default function App() {
             generateHome={generateHome}
             available={available}
           />
+
+          <ZodiacPanel
+              id="zodiac"
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              selectedSign={selectedSign}
+              setSelectedSign={setSelectedSign}
+              generateZodiac={generateZodiac}
+              available={available}
+            />
         </View>
 
         {/* 🔥 ВАЖНО: ModalRoot должен быть ЗДЕСЬ */}
