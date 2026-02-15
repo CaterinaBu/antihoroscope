@@ -26,13 +26,13 @@ export default function App() {
   const { theme } = useTheme();
 
   // ===== Генерации (ОДИН источник правды) =====
-  const {
-    available,
-    addGeneration,
-    handleFree,
-    timeLeft,
-    formatTime
-  } = useFreeGeneration();
+const {
+  available,
+  timeLeft,
+  handleFree,
+  formatTime
+} = useFreeGeneration();
+
 
   // ===== Предсказания =====
   const {
