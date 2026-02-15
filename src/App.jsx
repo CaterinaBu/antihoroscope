@@ -86,7 +86,7 @@ export default function App() {
   <ConfigProvider appearance={theme === "dark" ? "dark" : "light"}>
     <AdaptivityProvider>
       <AppRoot>
-        <View activePanel={activePanel} modal={modal}>
+        <View activePanel={activePanel}>
           <HomePanel
             id="home"
             contextOpened={contextOpened}
