@@ -27,7 +27,7 @@ export default function ZodiacPanel({
   ];
 
   return (
-    <Panel id={id}>
+    <Panel nav={nav}>
 
       <Header
         title="По знакам зодиака"
