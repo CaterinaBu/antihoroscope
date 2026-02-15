@@ -109,6 +109,10 @@ const modal = (
   return (
   <AdaptivityProvider>
     <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
+
+      {modal}
+
+      
         <View activePanel={activePanel}>
           <HomePanel
             id="home"
@@ -158,7 +162,7 @@ const modal = (
           />
         </View>
 
-      {modal}
+      
 
       
       </AppRoot>
