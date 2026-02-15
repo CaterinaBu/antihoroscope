@@ -16,8 +16,9 @@ export default function AboutPanel({
   setContextOpened={setContextOpened}
   switchPanel={switchPanel}
   available={available}
+
+        timeLeft={timeLeft}
   handleFree={() => handleFree(addGeneration)}
-  timeLeft={timeLeft}
   formatTime={formatTime}
 />
 
