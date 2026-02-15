@@ -1,82 +1,94 @@
 import { useEffect, useState } from "react";
 
-const ONE_DAY = 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
 
 export function useFreeGeneration() {
-  const [available, setAvailable] = useState(() => {
-    const saved = localStorage.getItem("available");
-    return saved ? Number(saved) : 5;
-  });
-
+  const [available, setAvailable] = useState(5);
   const [timeLeft, setTimeLeft] = useState(0);
 
-  // Загружаем таймер при старте
+  // ===== При старте проверяем localStorage =====
   useEffect(() => {
-    const lastClaim = localStorage.getItem("lastFree");
+    const storedAvailable = localStorage.getItem("available");
+    const lastFreeTime = localStorage.getItem("lastFreeTime");
 
-    if (lastClaim) {
-      const diff = Date.now() - Number(lastClaim);
+    if (storedAvailable) {
+      setAvailable(Number(storedAvailable));
+    }
 
-      if (diff < ONE_DAY) {
-        setTimeLeft(ONE_DAY - diff);
+    if (lastFreeTime) {
+      const diff = Date.now() - Number(lastFreeTime);
+      if (diff < DAY) {
+        setTimeLeft(DAY - diff);
       }
     }
   }, []);
 
-  // Таймер обратного отсчёта
+  // ===== Таймер =====
   useEffect(() => {
     if (timeLeft <= 0) return;
 
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
+    const interval = setInterval(() => {
+      setTimeLeft(prev => {
         if (prev <= 1000) {
-          clearInterval(timer);
+          clearInterval(interval);
           return 0;
         }
         return prev - 1000;
       });
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => clearInterval(interval);
   }, [timeLeft]);
 
-  // Сохраняем количество генераций
-  useEffect(() => {
-    localStorage.setItem("available", available.toString());
-  }, [available]);
-
-  const addGeneration = () => {
-    setAvailable((prev) => prev + 1);
-  };
-
-  const useOneGeneration = () => {
-    if (available <= 0) return false;
-    setAvailable((prev) => prev - 1);
-    return true;
-  };
-
-  const claimFree = () => {
+  // ===== Получить бесплатную =====
+  const handleFree = () => {
     if (timeLeft > 0) return;
 
-    localStorage.setItem("lastFree", Date.now().toString());
-    setTimeLeft(ONE_DAY);
-    addGeneration();
+    setAvailable(prev => {
+      const updated = prev + 1;
+      localStorage.setItem("available", updated);
+      return updated;
+    });
+
+    localStorage.setItem("lastFreeTime", Date.now());
+    setTimeLeft(DAY);
   };
 
-  const formatTime = () => {
-    const hours = Math.floor(timeLeft / (1000 * 60 * 60));
-    const minutes = Math.floor((timeLeft / (1000 * 60)) % 60);
-    const seconds = Math.floor((timeLeft / 1000) % 60);
+  // ===== Добавить вручную (для генераций) =====
+  const addGeneration = () => {
+    setAvailable(prev => {
+      const updated = prev + 1;
+      localStorage.setItem("available", updated);
+      return updated;
+    });
+  };
 
-    return `${hours}ч ${minutes}м ${seconds}с`;
+  const decreaseGeneration = () => {
+    setAvailable(prev => {
+      const updated = prev - 1;
+      localStorage.setItem("available", updated);
+      return updated;
+    });
+  };
+
+  // ===== Формат времени =====
+  const formatTime = (ms) => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+
+    return `${h.toString().padStart(2,"0")}:${m
+      .toString()
+      .padStart(2,"0")}:${s.toString().padStart(2,"0")}`;
   };
 
   return {
     available,
+    handleFree,
     timeLeft,
+    formatTime,
     addGeneration,
-    useOneGeneration,
-    claimFree,
-    formatTime
+    decreaseGeneration
   };
 }
