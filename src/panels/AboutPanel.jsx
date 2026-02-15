@@ -15,6 +15,7 @@ export default function AboutPanel({
         contextOpened={contextOpened}
         setContextOpened={setContextOpened}
         switchPanel={switchPanel}
+        handleFree={() => handleFree(addGeneration)}
       />
 
       <Div>
