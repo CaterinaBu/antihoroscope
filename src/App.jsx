@@ -1,7 +1,17 @@
 import { useState } from "react";
-import { AdaptivityProvider, AppRoot, View } from "@vkontakte/vkui";
+import {
+  AdaptivityProvider,
+  AppRoot,
+  View,
+  SplitLayout,
+  SplitCol,
+  PanelHeader,
+  PanelHeaderButton,
+  Group,
+  Cell
+} from "@vkontakte/vkui";
+import { Icon28Menu } from "@vkontakte/icons";
 
-import AppHeader from "./components/AppHeader";
 import PredictionModal from "./components/PredictionModal";
 
 import HomePanel from "./panels/HomePanel";
@@ -15,26 +25,17 @@ import { useFreeGeneration } from "./hooks/useFreeGeneration";
 import { usePredictions } from "./hooks/usePredictions";
 
 export default function App() {
-  // Навигация
   const [activePanel, setActivePanel] = useState("home");
+  const [popout, setPopout] = useState(null);
 
   const switchPanel = (panel) => {
     setActivePanel(panel);
+    setPopout(null);
   };
 
-  // Тема
   const { theme } = useTheme();
+  const { available } = useFreeGeneration();
 
-  // Генерации
-  const {
-    available,
-    addGeneration,
-    timeLeft,
-    handleFree,
-    formatTime
-  } = useFreeGeneration();
-
-  // Предсказания
   const {
     activeModal,
     currentMessage,
@@ -42,35 +43,81 @@ export default function App() {
     generateHome,
     generateZodiac,
     generateAdult
-  } = usePredictions(available, addGeneration);
+  } = usePredictions();
 
   return (
     <AdaptivityProvider>
       <AppRoot appearance={theme}>
-        
-        <AppHeader
-          activePanel={activePanel}
-          switchPanel={switchPanel}
-          available={available}
-          handleFree={handleFree}
-          timeLeft={timeLeft}
-          formatTime={formatTime}
-        />
+        <SplitLayout popout={popout}>
+          <SplitCol>
+            <View activePanel={activePanel}>
 
-        <PredictionModal
-          activeModal={activeModal}
-          message={currentMessage}
-          onClose={closeModal}
-        />
+              {/* ===== HOME ===== */}
+              <HomePanel
+                id="home"
+                generate={generateHome}
+                available={available}
+                header={
+                  <PanelHeader
+                    before={
+                      <PanelHeaderButton
+                        onClick={() =>
+                          setPopout(
+                            <Group style={{ padding: 16 }}>
+                              <Cell onClick={() => switchPanel("home")}>
+                                Главная
+                              </Cell>
+                              <Cell onClick={() => switchPanel("zodiac")}>
+                                По знаку зодиака
+                              </Cell>
+                              <Cell onClick={() => switchPanel("adult")}>
+                                18+
+                              </Cell>
+                              <Cell onClick={() => switchPanel("theme")}>
+                                Темы
+                              </Cell>
+                              <Cell onClick={() => switchPanel("about")}>
+                                О нас
+                              </Cell>
+                            </Group>
+                          )
+                        }
+                      >
+                        <Icon28Menu />
+                      </PanelHeaderButton>
+                    }
+                  >
+                    Антигороскоп
+                  </PanelHeader>
+                }
+              />
 
-        <View activePanel={activePanel}>
-          <HomePanel id="home" generate={generateHome} />
-          <ZodiacPanel id="zodiac" generate={generateZodiac} />
-          <AdultPanel id="adult" generate={generateAdult} />
-          <ThemePanel id="theme" />
-          <AboutPanel id="about" />
-        </View>
+              {/* ===== ZODIAC ===== */}
+              <ZodiacPanel
+                id="zodiac"
+                generate={generateZodiac}
+                available={available}
+              />
 
+              {/* ===== ADULT ===== */}
+              <AdultPanel
+                id="adult"
+                generate={generateAdult}
+                available={available}
+              />
+
+              <ThemePanel id="theme" />
+              <AboutPanel id="about" />
+
+            </View>
+          </SplitCol>
+
+          <PredictionModal
+            activeModal={activeModal}
+            message={currentMessage}
+            onClose={closeModal}
+          />
+        </SplitLayout>
       </AppRoot>
     </AdaptivityProvider>
   );
