@@ -15,12 +15,21 @@ import ThemePanel from "./panels/ThemePanel";
 import AboutPanel from "./panels/AboutPanel";
 
 export default function App() {
+  // Навигация
   const [activePanel, setActivePanel] = useState("home");
   const [contextOpened, setContextOpened] = useState(false);
+
+  // Генерации
   const [available, setAvailable] = useState(5);
+
+  // Знак зодиака
   const [selectedSign, setSelectedSign] = useState(null);
+
+  // Темы
   const [theme, setTheme] = useState("light");
   const [accent, setAccent] = useState("orange");
+
+  // Модалка
   const [activeModal, setActiveModal] = useState(null);
   const [currentMessage, setCurrentMessage] = useState("");
 
@@ -71,34 +80,9 @@ export default function App() {
     setAvailable((prev) => prev - 1);
   };
 
-  const modal = (
-    <ModalRoot activeModal={activeModal}>
-      <ModalCard
-        id="message"
-        onClose={() => setActiveModal(null)}
-        header="Ваше предсказание"
-      >
-        <div style={{ marginBottom: 20 }}>
-          {currentMessage}
-        </div>
-
-        <Button
-          stretched
-          mode="primary"
-          onClick={() => setActiveModal(null)}
-        >
-          Закрыть
-        </Button>
-      </ModalCard>
-    </ModalRoot>
-  );
-
   return (
     <AdaptivityProvider>
-      <AppRoot
-        appearance={theme === "dark" ? "dark" : "light"}
-        modal={modal}
-      >
+      <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
         <div className={`app ${theme} ${accent}`}>
           <View activePanel={activePanel}>
             <HomePanel
@@ -147,6 +131,28 @@ export default function App() {
               setContextOpened={setContextOpened}
               switchPanel={switchPanel}
             />
+
+            {/* 🔥 МОДАЛКА ДОЛЖНА БЫТЬ ВНУТРИ VIEW */}
+            <ModalRoot activeModal={activeModal}>
+              <ModalCard
+                id="message"
+                onClose={() => setActiveModal(null)}
+                header="Ваше предсказание"
+              >
+                <div style={{ marginBottom: 20 }}>
+                  {currentMessage}
+                </div>
+
+                <Button
+                  stretched
+                  mode="primary"
+                  onClick={() => setActiveModal(null)}
+                >
+                  Закрыть
+                </Button>
+              </ModalCard>
+            </ModalRoot>
+
           </View>
         </div>
       </AppRoot>
