@@ -1,5 +1,4 @@
 import { Panel, Group, Div, Radio } from "@vkontakte/vkui";
-import Header from "../layout/Header";
 
 export default function ThemePanel({
   id,
@@ -13,18 +12,6 @@ export default function ThemePanel({
 }) {
   return (
     <Panel id={id}>
-      <Header
-  title="Антигороскоп"
-  contextOpened={contextOpened}
-  setContextOpened={setContextOpened}
-  switchPanel={switchPanel}
-  available={available}
-
-
-        timeLeft={timeLeft}
-  handleFree={() => handleFree(addGeneration)}
-  formatTime={formatTime}
-/>
 
 
       <Group>
