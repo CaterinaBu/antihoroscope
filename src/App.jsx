@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { AdaptivityProvider, AppRoot, View } from "@vkontakte/vkui";
+import {
+  AdaptivityProvider,
+  AppRoot,
+  View
+} from "@vkontakte/vkui";
 
 import AppHeader from "./components/AppHeader";
 import PredictionModal from "./components/PredictionModal";
@@ -22,13 +26,16 @@ export default function App() {
     setActivePanel(panel);
   };
 
-  // ===== Темы =====
+  // ===== Тема =====
   const { theme } = useTheme();
 
-  // ===== Генерации =====
-  const { available, addGeneration } = useFreeGeneration();
+  // ===== Бесплатная генерация =====
+  const {
+    available,
+    addGeneration
+  } = useFreeGeneration();
 
-  // ===== Предсказания + модалка =====
+  // ===== Предсказания =====
   const {
     activeModal,
     currentMessage,
@@ -36,13 +43,20 @@ export default function App() {
     generateHome,
     generateZodiac,
     generateAdult
-  } = usePredictions(addGeneration);
+  } = usePredictions();
+
+  // ===== Обёртка генерации (с проверкой available) =====
+  const handleGenerate = (generateFn) => {
+    if (available <= 0) return;
+
+    generateFn();
+  };
 
   return (
     <AdaptivityProvider>
       <AppRoot appearance={theme}>
 
-        {/* Глобальный хедер */}
+        {/* Хедер */}
         <AppHeader
           activePanel={activePanel}
           switchPanel={switchPanel}
@@ -61,24 +75,23 @@ export default function App() {
         <View activePanel={activePanel}>
           <HomePanel
             id="home"
-            generate={generateHome}
+            generate={() => handleGenerate(generateHome)}
             available={available}
           />
 
           <ZodiacPanel
             id="zodiac"
-            generate={generateZodiac}
+            generate={() => handleGenerate(generateZodiac)}
             available={available}
           />
 
           <AdultPanel
             id="adult"
-            generate={generateAdult}
+            generate={() => handleGenerate(generateAdult)}
             available={available}
           />
 
           <ThemePanel id="theme" />
-
           <AboutPanel id="about" />
         </View>
 
