@@ -118,7 +118,10 @@ useEffect(() => {
   return (
   <ConfigProvider appearance={theme}>
     <AdaptivityProvider>
-      <AppRoot>
+      <AppRoot
+  appearance={theme === "dark" ? "dark" : "light"}
+>
+  <div className={`app accent-${accent}`}>
         <SplitLayout modal={modal}>
           <SplitCol>
             <View activePanel={activePanel}>
@@ -171,7 +174,8 @@ useEffect(() => {
             </View>
           </SplitCol>
         </SplitLayout>
-      </AppRoot>
+      </div>
+</AppRoot>
     </AdaptivityProvider>
   </ConfigProvider>
 );
