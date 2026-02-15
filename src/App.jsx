@@ -19,6 +19,8 @@ import { ThemeProvider } from "./context/ThemeContext";
 
 
 
+
+
 export default function App() {
   // Навигация
   const [activePanel, setActivePanel] = useState("home");
@@ -108,66 +110,66 @@ const modal = (
 );
 
 
-  
   return (
-    <ThemeProvider>
-  <AdaptivityProvider>
-    <AppRoot appearance={theme}>
-      <SplitLayout modal={modal}>
-        <SplitCol>
-          <View activePanel={activePanel}>
-            <HomePanel
-              id="home"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              generateHome={generateHome}
-              available={available}
-            />
+  <ConfigProvider appearance={theme}>
+    <AdaptivityProvider>
+      <AppRoot>
+        <SplitLayout modal={modal}>
+          <SplitCol>
+            <View activePanel={activePanel}>
+              <HomePanel
+                id="home"
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+                generateHome={generateHome}
+                available={available}
+              />
 
-            <ZodiacPanel
-              id="zodiac"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              selectedSign={selectedSign}
-              setSelectedSign={setSelectedSign}
-              generateZodiac={generateZodiac}
-              available={available}
-            />
+              <ZodiacPanel
+                id="zodiac"
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+                selectedSign={selectedSign}
+                setSelectedSign={setSelectedSign}
+                generateZodiac={generateZodiac}
+                available={available}
+              />
 
-            <AdultPanel
-              id="adult"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              generateAdult={generateAdult}
-              available={available}
-            />
+              <AdultPanel
+                id="adult"
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+                generateAdult={generateAdult}
+                available={available}
+              />
 
-            <ThemePanel
-              id="theme"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              theme={theme}
-              setTheme={setTheme}
-              accent={accent}
-              setAccent={setAccent}
-            />
+              <ThemePanel
+                id="theme"
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+                theme={theme}
+                setTheme={setTheme}
+                accent={accent}
+                setAccent={setAccent}
+              />
 
-            <AboutPanel
-              id="about"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-            />
-          </View>
-        </SplitCol>
-      </SplitLayout>
-    </AppRoot>
-  </AdaptivityProvider>
-      </ThemeProvider>
+              <AboutPanel
+                id="about"
+                contextOpened={contextOpened}
+                setContextOpened={setContextOpened}
+                switchPanel={switchPanel}
+              />
+            </View>
+          </SplitCol>
+        </SplitLayout>
+      </AppRoot>
+    </AdaptivityProvider>
+  </ConfigProvider>
 );
 
+  
 }
