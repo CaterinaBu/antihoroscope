@@ -23,6 +23,29 @@
 }
 
 
+/* ===== Accent Override ===== */
+
+html[data-accent="orange"] .vkuiButton--mode-primary {
+  background: #ff9500 !important;
+  border-color: #ff9500 !important;
+}
+
+html[data-accent="purple"] .vkuiButton--mode-primary {
+  background: #8e44ad !important;
+  border-color: #8e44ad !important;
+}
+
+/* Hover */
+html[data-accent="orange"] .vkuiButton--mode-primary:hover {
+  background: #e68400 !important;
+}
+
+html[data-accent="purple"] .vkuiButton--mode-primary:hover {
+  background: #7a3a99 !important;
+}
+
+
+
 /* ========================= */
 /*       ZODIAC GRID         */
 /* ========================= */
