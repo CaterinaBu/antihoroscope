@@ -10,7 +10,7 @@ export default function HomePanel({
   available
 }) {
   return (
-    <Panel nav={nav}>
+    <Panel id={id}>
 
       <Header
         title="Антигороскоп"
