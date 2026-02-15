@@ -27,7 +27,7 @@ export default function ThemePanel({ id }) {
       </Group>
 
       <Group>
-        <Div><b>Акцент</b></Div>
+        <Div><b>Акцентный цвет</b></Div>
 
         <Radio
           name="accent"
