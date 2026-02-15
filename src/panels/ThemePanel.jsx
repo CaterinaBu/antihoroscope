@@ -1,18 +1,18 @@
 import { Panel, Group, Div, Radio } from "@vkontakte/vkui";
 import Header from "../layout/Header";
-import { useTheme } from "../context/ThemeContext";
 
 export default function ThemePanel({
   id,
   contextOpened,
   setContextOpened,
-  switchPanel
+  switchPanel,
+  theme,
+  setTheme,
+  accent,
+  setAccent
 }) {
-  const { theme, setTheme, accent, setAccent } = useTheme();
-
   return (
     <Panel id={id}>
-
       <Header
         title="Тема"
         contextOpened={contextOpened}
