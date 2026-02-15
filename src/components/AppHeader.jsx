@@ -1,19 +1,18 @@
-import {
-  PanelHeader,
-  PanelHeaderButton
-} from "@vkontakte/vkui";
-import { Icon28Menu } from "@vkontakte/icons";
+import { PanelHeader, PanelHeaderButton } from "@vkontakte/vkui";
+import { Icon28MenuOutline } from "@vkontakte/icons";
 
-export default function AppHeader({
-  openMenu,
-  available
-}) {
+export default function AppHeader({ onMenuClick, available }) {
   return (
     <PanelHeader
       before={
-        <PanelHeaderButton onClick={openMenu}>
-          <Icon28Menu />
+        <PanelHeaderButton onClick={onMenuClick}>
+          <Icon28MenuOutline />
         </PanelHeaderButton>
+      }
+      after={
+        <span style={{ fontSize: 14 }}>
+          Доступно: {available}
+        </span>
       }
     >
       Антигороскоп
