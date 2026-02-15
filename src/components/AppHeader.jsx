@@ -20,6 +20,14 @@ export default function AppHeader({
       }}
     >
       {/* Левая часть — заголовок */}
+      <Button
+  size="s"
+  mode="tertiary"
+  onClick={() => switchPanel("home")}
+>
+  Меню
+</Button>
+
       <div
         style={{
           fontWeight: 600,
