@@ -12,8 +12,6 @@ export function ThemeProvider({ children }) {
   );
 
   useEffect(() => {
-    document.body.classList.remove("light", "dark");
-    document.body.classList.add(theme);
     localStorage.setItem("theme", theme);
   }, [theme]);
 
