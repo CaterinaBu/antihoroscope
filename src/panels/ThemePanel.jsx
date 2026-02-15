@@ -14,6 +14,13 @@ export default function ThemePanel({
     <Panel id={id}>
 
 
+      <AppHeader
+        title="Антигороскоп"
+        available={available}
+        onFreeClick={onFreeClick}
+        timeLeft={timeLeft}
+      />
+      
       <Group>
         <Div><b>Основная тема</b></Div>
 
