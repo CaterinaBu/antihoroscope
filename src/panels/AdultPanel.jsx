@@ -1,5 +1,4 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
-import Header from "../layout/Header";
 
 export default function AdultPanel({
   id,
@@ -13,21 +12,6 @@ export default function AdultPanel({
 }) {
   return (
     <Panel id={id}>
-
-      <Header
-  title="Антигороскоп"
-  contextOpened={contextOpened}
-  setContextOpened={setContextOpened}
-  switchPanel={switchPanel}
-  available={available}
-
-
-        timeLeft={timeLeft}
-  handleFree={() => handleFree(addGeneration)}
-  formatTime={formatTime}
-/>
-
-
       {!adultConfirmed ? (
         <Div style={{ textAlign: "center", marginTop: 80 }}>
           <h3>Контент 18+</h3>
