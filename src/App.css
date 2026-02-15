@@ -12,6 +12,15 @@
   --vkui--color_text_accent: #8e44ad;
 }
 
+.accent-orange .vkuiButton--mode-primary {
+  background: #ff9500 !important;
+  border-color: #ff9500 !important;
+}
+
+.accent-purple .vkuiButton--mode-primary {
+  background: #8e44ad !important;
+  border-color: #8e44ad !important;
+}
 
 
 /* ========================= */
@@ -72,6 +81,16 @@
   font-weight: 500;
   font-size: 15px;
 }
+
+
+.accent-orange .zodiac-card.active {
+  border-color: #ff9500;
+}
+
+.accent-purple .zodiac-card.active {
+  border-color: #8e44ad;
+}
+
 
 /* ========================= */
 /*        ANIMATIONS         */
