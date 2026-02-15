@@ -1,4 +1,5 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
+import AppHeader from "../components/AppHeader";
 
 export default function AdultPanel({
   id,
@@ -12,6 +13,14 @@ export default function AdultPanel({
 }) {
   return (
     <Panel id={id}>
+
+      <AppHeader
+        title="Антигороскоп"
+        available={available}
+        onFreeClick={onFreeClick}
+        timeLeft={timeLeft}
+      />
+      
       {!adultConfirmed ? (
         <Div style={{ textAlign: "center", marginTop: 80 }}>
           <h3>Контент 18+</h3>
