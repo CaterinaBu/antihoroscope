@@ -1,5 +1,6 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
-import AppHeader from "../components/AppHeader";
+import AppHeader from "../layout/AppHeader";
+
 
 export default function HomePanel({
   id,
