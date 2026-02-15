@@ -115,7 +115,7 @@ const modal = (
       
         <View activePanel={activePanel}>
           <HomePanel
-            id="home"
+            nav="home"
             contextOpened={contextOpened}
             setContextOpened={setContextOpened}
             switchPanel={switchPanel}
@@ -124,7 +124,7 @@ const modal = (
           />
 
           <ZodiacPanel
-            id="zodiac"
+            nav="zodiac"
             contextOpened={contextOpened}
             setContextOpened={setContextOpened}
             switchPanel={switchPanel}
@@ -135,7 +135,7 @@ const modal = (
           />
 
           <AdultPanel
-            id="adult"
+            nav="adult"
             contextOpened={contextOpened}
             setContextOpened={setContextOpened}
             switchPanel={switchPanel}
@@ -144,7 +144,7 @@ const modal = (
           />
 
           <ThemePanel
-            id="theme"
+            nav="theme"
             contextOpened={contextOpened}
             setContextOpened={setContextOpened}
             switchPanel={switchPanel}
@@ -155,7 +155,7 @@ const modal = (
           />
 
           <AboutPanel
-            id="about"
+            nav="about"
             contextOpened={contextOpened}
             setContextOpened={setContextOpened}
             switchPanel={switchPanel}
