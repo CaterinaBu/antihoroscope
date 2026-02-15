@@ -110,10 +110,8 @@ const modal = (
   <AdaptivityProvider>
     <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
 
-      {modal}
-
       
-        <View activePanel={activePanel}>
+        <View activePanel={activePanel} modal={modal}>
           <HomePanel
             nav="home"
             contextOpened={contextOpened}
