@@ -82,6 +82,30 @@ export default function App() {
     setAvailable((prev) => prev - 1);
   };
 
+const modal = (
+  <ModalRoot activeModal={activeModal}>
+    <ModalCard
+      id="message"
+      onClose={() => setActiveModal(null)}
+      header="Ваше предсказание"
+    >
+      <div style={{ marginBottom: 20 }}>
+        {currentMessage}
+      </div>
+
+      <Button
+        stretched
+        mode="primary"
+        onClick={() => setActiveModal(null)}
+      >
+        Закрыть
+      </Button>
+    </ModalCard>
+  </ModalRoot>
+);
+
+
+  
   return (
   <AdaptivityProvider>
     <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
