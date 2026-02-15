@@ -11,12 +11,16 @@ export default function AboutPanel({
     <Panel id={id}>
 
       <Header
-        title="О нас"
-        contextOpened={contextOpened}
-        setContextOpened={setContextOpened}
-        switchPanel={switchPanel}
-        handleFree={() => handleFree(addGeneration)}
-      />
+  title="Антигороскоп"
+  contextOpened={contextOpened}
+  setContextOpened={setContextOpened}
+  switchPanel={switchPanel}
+  available={available}
+  handleFree={() => handleFree(addGeneration)}
+  timeLeft={timeLeft}
+  formatTime={formatTime}
+/>
+
 
       <Div>
         Раздел в разработке. Спасибо, что с нами!
