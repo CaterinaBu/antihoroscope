@@ -116,11 +116,14 @@ useEffect(() => {
 
   
   return (
-  <ConfigProvider appearance={theme}>
-    <AdaptivityProvider>
-      <AppRoot
-  appearance={theme === "dark" ? "dark" : "light"}
->
+  <AdaptivityProvider>
+  <ConfigProvider appearance={theme} platform="ios">
+    <AppRoot
+      appearance={theme}
+      scheme={theme === "dark" ? "space_gray" : "bright_light"}
+    >
+
+
   <div className={`app accent-${accent}`}>
         <SplitLayout modal={modal}>
           <SplitCol>
@@ -175,9 +178,10 @@ useEffect(() => {
           </SplitCol>
         </SplitLayout>
       </div>
-</AppRoot>
-    </AdaptivityProvider>
+    </AppRoot>
   </ConfigProvider>
+</AdaptivityProvider>
+
 );
 
   
