@@ -8,7 +8,7 @@ export default function AboutPanel({
   switchPanel
 }) {
   return (
-    <Panel id={id}>
+    <Panel nav={nav}>
 
       <Header
         title="О нас"
