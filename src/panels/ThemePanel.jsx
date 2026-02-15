@@ -1,4 +1,5 @@
 import { Panel, Group, Div, Radio } from "@vkontakte/vkui";
+import AppHeader from "../components/AppHeader";
 
 export default function ThemePanel({
   id,
