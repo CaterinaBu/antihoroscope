@@ -1,65 +1,82 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
-export default function useFreeGeneration() {
-  const [freeAvailableAt, setFreeAvailableAt] = useState(null);
+const ONE_DAY = 24 * 60 * 60 * 1000;
+
+export function useFreeGeneration() {
+  const [available, setAvailable] = useState(() => {
+    const saved = localStorage.getItem("available");
+    return saved ? Number(saved) : 5;
+  });
+
   const [timeLeft, setTimeLeft] = useState(0);
 
-  // Проверка при загрузке
+  // Загружаем таймер при старте
   useEffect(() => {
-    const saved = localStorage.getItem("freeAvailableAt");
+    const lastClaim = localStorage.getItem("lastFree");
 
-    if (saved) {
-      const diff = Number(saved) - Date.now();
+    if (lastClaim) {
+      const diff = Date.now() - Number(lastClaim);
 
-      if (diff > 0) {
-        setFreeAvailableAt(Number(saved));
-        setTimeLeft(diff);
-      } else {
-        localStorage.removeItem("freeAvailableAt");
+      if (diff < ONE_DAY) {
+        setTimeLeft(ONE_DAY - diff);
       }
     }
   }, []);
 
-  // Таймер
+  // Таймер обратного отсчёта
   useEffect(() => {
-    if (!freeAvailableAt) return;
+    if (timeLeft <= 0) return;
 
-    const interval = setInterval(() => {
-      const diff = freeAvailableAt - Date.now();
-
-      if (diff <= 0) {
-        clearInterval(interval);
-        setFreeAvailableAt(null);
-        setTimeLeft(0);
-        localStorage.removeItem("freeAvailableAt");
-      } else {
-        setTimeLeft(diff);
-      }
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1000) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1000;
+      });
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [freeAvailableAt]);
+    return () => clearInterval(timer);
+  }, [timeLeft]);
 
-  const handleFree = (addGeneration) => {
-    const next = Date.now() + 24 * 60 * 60 * 1000;
+  // Сохраняем количество генераций
+  useEffect(() => {
+    localStorage.setItem("available", available.toString());
+  }, [available]);
 
+  const addGeneration = () => {
+    setAvailable((prev) => prev + 1);
+  };
+
+  const useOneGeneration = () => {
+    if (available <= 0) return false;
+    setAvailable((prev) => prev - 1);
+    return true;
+  };
+
+  const claimFree = () => {
+    if (timeLeft > 0) return;
+
+    localStorage.setItem("lastFree", Date.now().toString());
+    setTimeLeft(ONE_DAY);
     addGeneration();
-    setFreeAvailableAt(next);
-    localStorage.setItem("freeAvailableAt", next);
   };
 
   const formatTime = () => {
-    const total = Math.floor(timeLeft / 1000);
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
+    const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+    const minutes = Math.floor((timeLeft / (1000 * 60)) % 60);
+    const seconds = Math.floor((timeLeft / 1000) % 60);
 
-    return `${h}ч ${m}м ${s}с`;
+    return `${hours}ч ${minutes}м ${seconds}с`;
   };
 
   return {
+    available,
     timeLeft,
-    handleFree,
+    addGeneration,
+    useOneGeneration,
+    claimFree,
     formatTime
   };
 }
