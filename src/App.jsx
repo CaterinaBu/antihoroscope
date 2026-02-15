@@ -25,11 +25,12 @@ export default function App() {
 
   // ⬇️ ТАЙМЕР (только таймер)
   const {
-    timeLeft,
-    isAvailable,
-    handleFree,
-    formatTime
-  } = useFreeGeneration();
+  available,
+  handleFree,
+  timeLeft,
+  formatTime
+} = useFreeGeneration();
+
 
   // ⬇️ ПРЕДСКАЗАНИЯ (здесь available!)
   const {
@@ -48,14 +49,14 @@ export default function App() {
       <AppRoot appearance={theme}>
 
         <AppHeader
-          activePanel={activePanel}
-          switchPanel={switchPanel}
-          available={available}
-          isFreeAvailable={isAvailable}
-          timeLeft={timeLeft}
-          formatTime={formatTime}
-          onFreeClick={() => handleFree(addGeneration)}
-        />
+  activePanel={activePanel}
+  switchPanel={switchPanel}
+  available={available}
+  handleFree={handleFree}
+  timeLeft={timeLeft}
+  formatTime={formatTime}
+/>
+
 
         <PredictionModal
           activeModal={activeModal}
