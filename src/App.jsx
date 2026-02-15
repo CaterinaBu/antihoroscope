@@ -15,26 +15,26 @@ import { useFreeGeneration } from "./hooks/useFreeGeneration";
 import { usePredictions } from "./hooks/usePredictions";
 
 export default function App() {
-  // ===== Навигация =====
+  // Навигация
   const [activePanel, setActivePanel] = useState("home");
 
   const switchPanel = (panel) => {
     setActivePanel(panel);
   };
 
-  // ===== Темы =====
+  // Тема
   const { theme } = useTheme();
 
-  // ===== Генерации (ОДИН источник правды) =====
-const {
-  available,
-  timeLeft,
-  handleFree,
-  formatTime
-} = useFreeGeneration();
+  // Генерации
+  const {
+    available,
+    addGeneration,
+    timeLeft,
+    handleFree,
+    formatTime
+  } = useFreeGeneration();
 
-
-  // ===== Предсказания =====
+  // Предсказания
   const {
     activeModal,
     currentMessage,
@@ -42,12 +42,12 @@ const {
     generateHome,
     generateZodiac,
     generateAdult
-  } = usePredictions(addGeneration);
+  } = usePredictions(available, addGeneration);
 
   return (
     <AdaptivityProvider>
       <AppRoot appearance={theme}>
-
+        
         <AppHeader
           activePanel={activePanel}
           switchPanel={switchPanel}
@@ -64,26 +64,10 @@ const {
         />
 
         <View activePanel={activePanel}>
-          <HomePanel
-            id="home"
-            generate={generateHome}
-            available={available}
-          />
-
-          <ZodiacPanel
-            id="zodiac"
-            generate={generateZodiac}
-            available={available}
-          />
-
-          <AdultPanel
-            id="adult"
-            generate={generateAdult}
-            available={available}
-          />
-
+          <HomePanel id="home" generate={generateHome} />
+          <ZodiacPanel id="zodiac" generate={generateZodiac} />
+          <AdultPanel id="adult" generate={generateAdult} />
           <ThemePanel id="theme" />
-
           <AboutPanel id="about" />
         </View>
 
