@@ -94,45 +94,12 @@ export default function App() {
               available={available}
             />
 
-            <ZodiacPanel
-              id="zodiac"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              selectedSign={selectedSign}
-              setSelectedSign={setSelectedSign}
-              generateZodiac={generateZodiac}
-              available={available}
-            />
+            
 
-            <AdultPanel
-              id="adult"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              generateAdult={generateAdult}
-              available={available}
-            />
+            
+            
 
-            <ThemePanel
-              id="theme"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              theme={theme}
-              setTheme={setTheme}
-              accent={accent}
-              setAccent={setAccent}
-            />
-
-            <AboutPanel
-              id="about"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-            />
-
-            {/* 🔥 МОДАЛКА ДОЛЖНА БЫТЬ ВНУТРИ VIEW */}
+            
             <ModalRoot activeModal={activeModal}>
               <ModalCard
                 id="message"
