@@ -1,25 +1,11 @@
 import { Panel, Div } from "@vkontakte/vkui";
-import AppHeader from "../layout/AppHeader";
 
-
-export default function AboutPanel({
-  id,
-  contextOpened,
-  setContextOpened,
-  switchPanel
-}) {
+export default function AboutPanel({ id }) {
   return (
     <Panel id={id}>
-
-      <AppHeader
-        title="Антигороскоп"
-        available={available}
-        onFreeClick={onFreeClick}
-        timeLeft={timeLeft}
-      />
-
       <Div>
-        Раздел в разработке. Спасибо, что с нами!
+        <h2>О нас</h2>
+        <p>Раздел в разработке. Спасибо, что с нами!</p>
       </Div>
     </Panel>
   );
