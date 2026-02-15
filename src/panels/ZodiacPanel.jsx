@@ -1,75 +1,47 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
-import AppHeader from "../layout/AppHeader";
+import { useState } from "react";
+
+const signs = [
+  "Овен","Телец","Близнецы","Рак",
+  "Лев","Дева","Весы","Скорпион",
+  "Стрелец","Козерог","Водолей","Рыбы"
+];
 
 export default function ZodiacPanel({
   id,
-  contextOpened,
-  setContextOpened,
-  switchPanel,
-  selectedSign,
-  setSelectedSign,
-  generateZodiac,
+  generate,
   available
 }) {
-  const signs = [
-    { id: "aries", name: "Овен", icon: "♈" },
-    { id: "taurus", name: "Телец", icon: "♉" },
-    { id: "gemini", name: "Близнецы", icon: "♊" },
-    { id: "cancer", name: "Рак", icon: "♋" },
-    { id: "leo", name: "Лев", icon: "♌" },
-    { id: "virgo", name: "Дева", icon: "♍" },
-    { id: "libra", name: "Весы", icon: "♎" },
-    { id: "scorpio", name: "Скорпион", icon: "♏" },
-    { id: "sagittarius", name: "Стрелец", icon: "♐" },
-    { id: "capricorn", name: "Козерог", icon: "♑" },
-    { id: "aquarius", name: "Водолей", icon: "♒" },
-    { id: "pisces", name: "Рыбы", icon: "♓" }
-  ];
+  const [selected, setSelected] = useState(null);
 
   return (
     <Panel id={id}>
-
-
-      <AppHeader
-        title="Антигороскоп"
-        available={available}
-        onFreeClick={onFreeClick}
-        timeLeft={timeLeft}
-      />
-      
       <Div>
-        <h3 style={{ textAlign: "center" }}>
-          Выберите знак зодиака
-        </h3>
+        <h2>Предсказание по знаку</h2>
 
         <div className="zodiac-grid">
           {signs.map(sign => (
             <div
-              key={sign.id}
-              className={`zodiac-card ${
-                selectedSign === sign.id ? "active" : ""
-              }`}
-              onClick={() => setSelectedSign(sign.id)}
+              key={sign}
+              className={`zodiac-card ${selected === sign ? "active" : ""}`}
+              onClick={() => setSelected(sign)}
             >
-              <div className="zodiac-icon">{sign.icon}</div>
-              <div className="zodiac-name">{sign.name}</div>
+              {sign}
             </div>
           ))}
         </div>
 
-        <Div style={{ textAlign: "center", marginTop: 30 }}>
-          <Button
-            size="l"
-            mode="primary"
-            disabled={!selectedSign}
-            onClick={() => generateZodiac(selectedSign)}
-          >
-            Получить предсказание
-          </Button>
+        <Button
+          style={{ marginTop: 20 }}
+          stretched
+          mode="primary"
+          onClick={() => selected && generate(selected)}
+        >
+          Получить предсказание
+        </Button>
 
-          <Div style={{ marginTop: 15 }}>
-            Доступно: {available}
-          </Div>
+        <Div style={{ marginTop: 20 }}>
+          Доступно: {available}
         </Div>
       </Div>
     </Panel>
