@@ -47,15 +47,6 @@ export default function ThemePanel({
 
         <Radio
           name="accent"
-          value="blue"
-          checked={accent === "blue"}
-          onChange={() => setAccent("blue")}
-        >
-          Синий (по умолчанию)
-        </Radio>
-
-        <Radio
-          name="accent"
           value="orange"
           checked={accent === "orange"}
           onChange={() => setAccent("orange")}
