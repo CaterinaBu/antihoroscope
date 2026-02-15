@@ -15,6 +15,8 @@ import ThemePanel from "./panels/ThemePanel";
 import AboutPanel from "./panels/AboutPanel";
 import { ConfigProvider } from "@vkontakte/vkui";
 import { SplitLayout, SplitCol } from "@vkontakte/vkui";
+import { ThemeProvider } from "./context/ThemeContext";
+
 
 
 export default function App() {
@@ -108,6 +110,7 @@ const modal = (
 
   
   return (
+    <ThemeProvider>
   <AdaptivityProvider>
     <AppRoot appearance={theme === "dark" ? "dark" : "light"}
       scheme={theme === "dark" ? "space_gray" : "bright_light"}
@@ -167,6 +170,7 @@ const modal = (
       </SplitLayout>
     </AppRoot>
   </AdaptivityProvider>
+      </ThemeProvider>
 );
 
 }
