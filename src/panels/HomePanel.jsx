@@ -1,30 +1,17 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
-import AppHeader from "../layout/AppHeader";
-
 
 export default function HomePanel({
   id,
-  contextOpened,
-  setContextOpened,
-  switchPanel,
-  generateHome,
+  generate,
   available
 }) {
   return (
     <Panel id={id}>
-
-      <AppHeader
-        title="Антигороскоп"
-        available={available}
-        onFreeClick={onFreeClick}
-        timeLeft={timeLeft}
-      />
-
       <Div style={{ textAlign: "center", marginTop: 80 }}>
         <h2>Антигороскоп</h2>
         <p>Никакой астрологии — только случайность и немного иронии.</p>
 
-        <Button size="l" mode="primary" onClick={generateHome}>
+        <Button size="l" mode="primary" onClick={generate}>
           Получить предсказание
         </Button>
 
