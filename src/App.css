@@ -88,3 +88,15 @@ body.orange {
 body.purple {
   --vkui--color_accent: var(--accent-purple);
 }
+
+:root[data-accent="blue"] {
+  --vkui--color_accent: #3f8ae0;
+}
+
+:root[data-accent="orange"] {
+  --vkui--color_accent: #ff9500;
+}
+
+:root[data-accent="purple"] {
+  --vkui--color_accent: #8e44ad;
+}
