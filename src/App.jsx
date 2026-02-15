@@ -13,6 +13,8 @@ import ZodiacPanel from "./panels/ZodiacPanel";
 import AdultPanel from "./panels/AdultPanel";
 import ThemePanel from "./panels/ThemePanel";
 import AboutPanel from "./panels/AboutPanel";
+import { ConfigProvider } from "@vkontakte/vkui";
+
 
 export default function App() {
   // Навигация
@@ -81,11 +83,10 @@ export default function App() {
   };
 
   return (
-  <AdaptivityProvider>
-    <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
-      <div className={`app ${theme} ${accent}`}>
-
-        <View activePanel={activePanel}>
+  <ConfigProvider appearance={theme === "dark" ? "dark" : "light"}>
+    <AdaptivityProvider>
+      <AppRoot>
+        <View activePanel={activePanel} modal={modal}>
           <HomePanel
             id="home"
             contextOpened={contextOpened}
@@ -96,41 +97,46 @@ export default function App() {
           />
 
           <ZodiacPanel
-              id="zodiac"
-              contextOpened={contextOpened}
-              setContextOpened={setContextOpened}
-              switchPanel={switchPanel}
-              selectedSign={selectedSign}
-              setSelectedSign={setSelectedSign}
-              generateZodiac={generateZodiac}
-              available={available}
-            />
+            id="zodiac"
+            contextOpened={contextOpened}
+            setContextOpened={setContextOpened}
+            switchPanel={switchPanel}
+            selectedSign={selectedSign}
+            setSelectedSign={setSelectedSign}
+            generateZodiac={generateZodiac}
+            available={available}
+          />
+
+          <AdultPanel
+            id="adult"
+            contextOpened={contextOpened}
+            setContextOpened={setContextOpened}
+            switchPanel={switchPanel}
+            generateAdult={generateAdult}
+            available={available}
+          />
+
+          <ThemePanel
+            id="theme"
+            contextOpened={contextOpened}
+            setContextOpened={setContextOpened}
+            switchPanel={switchPanel}
+            theme={theme}
+            setTheme={setTheme}
+            accent={accent}
+            setAccent={setAccent}
+          />
+
+          <AboutPanel
+            id="about"
+            contextOpened={contextOpened}
+            setContextOpened={setContextOpened}
+            switchPanel={switchPanel}
+          />
         </View>
-
-        {/* 🔥 ВАЖНО: ModalRoot должен быть ЗДЕСЬ */}
-        <ModalRoot activeModal={activeModal}>
-          <ModalCard
-            id="message"
-            onClose={() => setActiveModal(null)}
-            header="Ваше предсказание"
-          >
-            <div style={{ marginBottom: 20 }}>
-              {currentMessage}
-            </div>
-
-            <Button
-              stretched
-              mode="primary"
-              onClick={() => setActiveModal(null)}
-            >
-              Закрыть
-            </Button>
-          </ModalCard>
-        </ModalRoot>
-
-      </div>
-    </AppRoot>
-  </AdaptivityProvider>
+      </AppRoot>
+    </AdaptivityProvider>
+  </ConfigProvider>
 );
 
 }
