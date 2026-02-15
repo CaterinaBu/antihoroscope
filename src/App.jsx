@@ -83,9 +83,8 @@ export default function App() {
   };
 
   return (
-  <ConfigProvider appearance={theme === "dark" ? "dark" : "light"}>
-    <AdaptivityProvider>
-      <AppRoot>
+  <AdaptivityProvider>
+    <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
         <View activePanel={activePanel}>
           <HomePanel
             id="home"
@@ -134,9 +133,12 @@ export default function App() {
             switchPanel={switchPanel}
           />
         </View>
+
+      {modal}
+
+      
       </AppRoot>
-    </AdaptivityProvider>
-  </ConfigProvider>
+  </AdaptivityProvider>
 );
 
 }
