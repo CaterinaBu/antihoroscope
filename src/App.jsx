@@ -62,11 +62,14 @@ export default function App() {
 
         {/* Хедер */}
         <AppHeader
-          activePanel={activePanel}
-          switchPanel={switchPanel}
-          available={available}
-          addGeneration={addGeneration}
-        />
+  activePanel={activePanel}
+  switchPanel={switchPanel}
+  available={available}
+  onFreeClick={handleFree}
+  timeLeft={timeLeft}
+  formatTime={formatTime}
+/>
+
 
         {/* Модалка */}
         <PredictionModal
