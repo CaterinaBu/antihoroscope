@@ -1,9 +1,5 @@
 import { useState } from "react";
-import {
-  AdaptivityProvider,
-  AppRoot,
-  View
-} from "@vkontakte/vkui";
+import { AdaptivityProvider, AppRoot, View } from "@vkontakte/vkui";
 
 import AppHeader from "./components/AppHeader";
 import PredictionModal from "./components/PredictionModal";
@@ -19,27 +15,23 @@ import { useFreeGeneration } from "./hooks/useFreeGeneration";
 import { usePredictions } from "./hooks/usePredictions";
 
 export default function App() {
-  // ===== Навигация =====
   const [activePanel, setActivePanel] = useState("home");
 
   const switchPanel = (panel) => {
     setActivePanel(panel);
   };
 
-  // ===== Тема =====
   const { theme } = useTheme();
 
-  // ===== Бесплатная генерация =====
+  // 👇 вот тут получаем ВСЁ из хука
   const {
-  available,
-  handleFree,
-  timeLeft,
-  formatTime,
-  addGeneration,
-  decreaseGeneration
-} = useFreeGeneration();
+    available,
+    handleFree,
+    timeLeft,
+    formatTime,
+    decreaseGeneration
+  } = useFreeGeneration();
 
-  // ===== Предсказания =====
   const {
     activeModal,
     currentMessage,
@@ -47,57 +39,31 @@ export default function App() {
     generateHome,
     generateZodiac,
     generateAdult
-  } = usePredictions();
-
-  // ===== Обёртка генерации (с проверкой available) =====
-  const handleGenerate = (generateFn) => {
-    if (available <= 0) return;
-
-    generateFn();
-  };
+  } = usePredictions(decreaseGeneration);
 
   return (
     <AdaptivityProvider>
       <AppRoot appearance={theme}>
 
-        {/* Хедер */}
         <AppHeader
-  activePanel={activePanel}
-  switchPanel={switchPanel}
-  available={available}
-  onFreeClick={handleFree}
-  timeLeft={timeLeft}
-  formatTime={formatTime}
-/>
+          activePanel={activePanel}
+          switchPanel={switchPanel}
+          available={available}
+          handleFree={handleFree}
+          timeLeft={timeLeft}
+          formatTime={formatTime}
+        />
 
-
-        {/* Модалка */}
         <PredictionModal
           activeModal={activeModal}
           message={currentMessage}
           onClose={closeModal}
         />
 
-        {/* Панели */}
         <View activePanel={activePanel}>
-          <HomePanel
-            id="home"
-            generate={() => handleGenerate(generateHome)}
-            available={available}
-          />
-
-          <ZodiacPanel
-            id="zodiac"
-            generate={() => handleGenerate(generateZodiac)}
-            available={available}
-          />
-
-          <AdultPanel
-            id="adult"
-            generate={() => handleGenerate(generateAdult)}
-            available={available}
-          />
-
+          <HomePanel id="home" generate={generateHome} />
+          <ZodiacPanel id="zodiac" generate={generateZodiac} />
+          <AdultPanel id="adult" generate={generateAdult} />
           <ThemePanel id="theme" />
           <AboutPanel id="about" />
         </View>
