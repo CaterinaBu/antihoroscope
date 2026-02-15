@@ -17,6 +17,7 @@ export default function HomePanel({
         contextOpened={contextOpened}
         setContextOpened={setContextOpened}
         switchPanel={switchPanel}
+        handleFree={() => handleFree(addGeneration)}
       />
 
       <Div style={{ textAlign: "center", marginTop: 80 }}>
