@@ -47,7 +47,7 @@ export default function AppHeader({
           <Button
             size="s"
             mode="primary"
-            onClick={() => handleFree(addGeneration)}
+            onClick={addGeneration}
           >
             Бесплатно
           </Button>
