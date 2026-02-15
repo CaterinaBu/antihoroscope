@@ -1,4 +1,5 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
+import AppHeader from "../components/AppHeader";
 
 export default function ZodiacPanel({
   id,
@@ -29,6 +30,13 @@ export default function ZodiacPanel({
     <Panel id={id}>
 
 
+      <AppHeader
+        title="Антигороскоп"
+        available={available}
+        onFreeClick={onFreeClick}
+        timeLeft={timeLeft}
+      />
+      
       <Div>
         <h3 style={{ textAlign: "center" }}>
           Выберите знак зодиака
