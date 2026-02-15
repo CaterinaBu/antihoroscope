@@ -10,6 +10,7 @@ import {
   Group,
   Cell
 } from "@vkontakte/vkui";
+
 import { Icon28Menu } from "@vkontakte/icons";
 
 import PredictionModal from "./components/PredictionModal";
@@ -25,17 +26,22 @@ import { useFreeGeneration } from "./hooks/useFreeGeneration";
 import { usePredictions } from "./hooks/usePredictions";
 
 export default function App() {
+  // ================= НАВИГАЦИЯ =================
   const [activePanel, setActivePanel] = useState("home");
-  const [popout, setPopout] = useState(null);
+  const [menuOpened, setMenuOpened] = useState(false);
 
   const switchPanel = (panel) => {
     setActivePanel(panel);
-    setPopout(null);
+    setMenuOpened(false);
   };
 
+  // ================= ТЕМА =================
   const { theme } = useTheme();
-  const { available } = useFreeGeneration();
 
+  // ================= ГЕНЕРАЦИИ =================
+  const { available, addGeneration } = useFreeGeneration();
+
+  // ================= ПРЕДСКАЗАНИЯ =================
   const {
     activeModal,
     currentMessage,
@@ -43,63 +49,73 @@ export default function App() {
     generateHome,
     generateZodiac,
     generateAdult
-  } = usePredictions();
+  } = usePredictions(addGeneration);
 
   return (
     <AdaptivityProvider>
       <AppRoot appearance={theme}>
-        <SplitLayout popout={popout}>
-          <SplitCol>
-            <View activePanel={activePanel}>
+        <SplitLayout
+          style={{ justifyContent: "center" }}
+          header={
+            <PanelHeader
+              before={
+                <PanelHeaderButton onClick={() => setMenuOpened(!menuOpened)}>
+                  <Icon28Menu />
+                </PanelHeaderButton>
+              }
+            >
+              Антигороскоп
+            </PanelHeader>
+          }
+        >
+          {/* ================= МЕНЮ ================= */}
+          {menuOpened && (
+            <div
+              style={{
+                position: "absolute",
+                top: 56,
+                left: 0,
+                width: 240,
+                background: "var(--vkui--color_background_secondary)",
+                zIndex: 10,
+                boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
+              }}
+            >
+              <Group>
+                <Cell onClick={() => switchPanel("home")}>
+                  Главная
+                </Cell>
+                <Cell onClick={() => switchPanel("zodiac")}>
+                  По знаку
+                </Cell>
+                <Cell onClick={() => switchPanel("adult")}>
+                  18+
+                </Cell>
+                <Cell onClick={() => switchPanel("theme")}>
+                  Тема
+                </Cell>
+                <Cell onClick={() => switchPanel("about")}>
+                  О нас
+                </Cell>
+              </Group>
+            </div>
+          )}
 
-              {/* ===== HOME ===== */}
+          {/* ================= ОСНОВНОЙ КОНТЕНТ ================= */}
+          <SplitCol width="100%" maxWidth="768px" stretchedOnMobile autoSpaced>
+            <View activePanel={activePanel}>
               <HomePanel
                 id="home"
                 generate={generateHome}
                 available={available}
-                header={
-                  <PanelHeader
-                    before={
-                      <PanelHeaderButton
-                        onClick={() =>
-                          setPopout(
-                            <Group style={{ padding: 16 }}>
-                              <Cell onClick={() => switchPanel("home")}>
-                                Главная
-                              </Cell>
-                              <Cell onClick={() => switchPanel("zodiac")}>
-                                По знаку зодиака
-                              </Cell>
-                              <Cell onClick={() => switchPanel("adult")}>
-                                18+
-                              </Cell>
-                              <Cell onClick={() => switchPanel("theme")}>
-                                Темы
-                              </Cell>
-                              <Cell onClick={() => switchPanel("about")}>
-                                О нас
-                              </Cell>
-                            </Group>
-                          )
-                        }
-                      >
-                        <Icon28Menu />
-                      </PanelHeaderButton>
-                    }
-                  >
-                    Антигороскоп
-                  </PanelHeader>
-                }
               />
 
-              {/* ===== ZODIAC ===== */}
               <ZodiacPanel
                 id="zodiac"
                 generate={generateZodiac}
                 available={available}
               />
 
-              {/* ===== ADULT ===== */}
               <AdultPanel
                 id="adult"
                 generate={generateAdult}
@@ -108,10 +124,10 @@ export default function App() {
 
               <ThemePanel id="theme" />
               <AboutPanel id="about" />
-
             </View>
           </SplitCol>
 
+          {/* ================= МОДАЛКА ================= */}
           <PredictionModal
             activeModal={activeModal}
             message={currentMessage}
