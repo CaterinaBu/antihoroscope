@@ -112,10 +112,7 @@ const modal = (
   return (
     <ThemeProvider>
   <AdaptivityProvider>
-    <AppRoot appearance={theme === "dark" ? "dark" : "light"}
-      scheme={theme === "dark" ? "space_gray" : "bright_light"}
-      accent={accent}
-      >
+    <AppRoot appearance={theme}>
       <SplitLayout modal={modal}>
         <SplitCol>
           <View activePanel={activePanel}>
