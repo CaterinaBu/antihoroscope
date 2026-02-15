@@ -1,34 +1,16 @@
 import { Panel, Group, Div, Radio } from "@vkontakte/vkui";
-import AppHeader from "../layout/AppHeader";
+import { useTheme } from "../context/ThemeContext";
 
+export default function ThemePanel({ id }) {
+  const { theme, setTheme, accent, setAccent } = useTheme();
 
-export default function ThemePanel({
-  id,
-  contextOpened,
-  setContextOpened,
-  switchPanel,
-  theme,
-  setTheme,
-  accent,
-  setAccent
-}) {
   return (
     <Panel id={id}>
-
-
-      <AppHeader
-        title="Антигороскоп"
-        available={available}
-        onFreeClick={onFreeClick}
-        timeLeft={timeLeft}
-      />
-      
       <Group>
         <Div><b>Основная тема</b></Div>
 
         <Radio
           name="theme"
-          value="light"
           checked={theme === "light"}
           onChange={() => setTheme("light")}
         >
@@ -37,7 +19,6 @@ export default function ThemePanel({
 
         <Radio
           name="theme"
-          value="dark"
           checked={theme === "dark"}
           onChange={() => setTheme("dark")}
         >
@@ -46,11 +27,10 @@ export default function ThemePanel({
       </Group>
 
       <Group>
-        <Div><b>Акцентный цвет</b></Div>
+        <Div><b>Акцент</b></Div>
 
         <Radio
           name="accent"
-          value="orange"
           checked={accent === "orange"}
           onChange={() => setAccent("orange")}
         >
@@ -59,7 +39,6 @@ export default function ThemePanel({
 
         <Radio
           name="accent"
-          value="purple"
           checked={accent === "purple"}
           onChange={() => setAccent("purple")}
         >
