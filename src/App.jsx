@@ -16,6 +16,7 @@ import AboutPanel from "./panels/AboutPanel";
 import { ConfigProvider } from "@vkontakte/vkui";
 import { SplitLayout, SplitCol } from "@vkontakte/vkui";
 import { ThemeProvider } from "./context/ThemeContext";
+import { useEffect } from "react";
 
 
 
@@ -109,7 +110,11 @@ const modal = (
   </ModalRoot>
 );
 
+useEffect(() => {
+  document.documentElement.setAttribute("data-accent", accent);
+}, [accent]);
 
+  
   return (
   <ConfigProvider appearance={theme}>
     <AdaptivityProvider>
