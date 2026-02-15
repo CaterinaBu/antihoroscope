@@ -21,21 +21,16 @@ export function usePredictions(useOneGeneration) {
     setActiveModal("prediction");
   };
 
-  const generateHome = () => {
-    if (!useOneGeneration()) return;
+const generateHome = () => {
+  if (available <= 0) return;
 
-    if (homePool.length === 0) {
-      const reshuffled = shuffle(messages);
-      setHomePool(reshuffled);
-      openModal(reshuffled[0]);
-      setHomePool(reshuffled.slice(1));
-      return;
-    }
+  const random = shuffle(messages)[0];
 
-    const [next, ...rest] = homePool;
-    setHomePool(rest);
-    openModal(next);
-  };
+  setCurrentMessage(random);
+  setActiveModal("prediction");
+  setAvailable(prev => prev - 1);
+};
+
 
   const generateZodiac = (sign) => {
     if (!useOneGeneration()) return;
