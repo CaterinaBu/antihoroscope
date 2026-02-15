@@ -2,130 +2,31 @@
 /*        ACCENT SYSTEM      */
 /* ========================= */
 
-:root[data-accent="orange"] {
-  --vkui--color_background_accent: #ff9500;
-  --vkui--color_text_accent: #ff9500;
-}
-
-:root[data-accent="purple"] {
-  --vkui--color_background_accent: #8e44ad;
-  --vkui--color_text_accent: #8e44ad;
-}
-
-.accent-orange .vkuiButton--mode-primary {
+body.orange .vkuiButton--mode-primary {
   background: #ff9500 !important;
   border-color: #ff9500 !important;
 }
 
-.accent-purple .vkuiButton--mode-primary {
-  background: #8e44ad !important;
-  border-color: #8e44ad !important;
-}
-
-
-/* ===== Accent Override ===== */
-
-html[data-accent="orange"] .vkuiButton--mode-primary {
-  background: #ff9500 !important;
-  border-color: #ff9500 !important;
-}
-
-html[data-accent="purple"] .vkuiButton--mode-primary {
-  background: #8e44ad !important;
-  border-color: #8e44ad !important;
-}
-
-/* Hover */
-html[data-accent="orange"] .vkuiButton--mode-primary:hover {
+body.orange .vkuiButton--mode-primary:hover {
   background: #e68400 !important;
 }
 
-html[data-accent="purple"] .vkuiButton--mode-primary:hover {
+body.purple .vkuiButton--mode-primary {
+  background: #8e44ad !important;
+  border-color: #8e44ad !important;
+}
+
+body.purple .vkuiButton--mode-primary:hover {
   background: #7a3a99 !important;
 }
 
 
+/* Активная карточка зодиака */
 
-/* ========================= */
-/*       ZODIAC GRID         */
-/* ========================= */
-
-.zodiac-grid {
-  display: grid;
-  gap: 14px;
-  margin-top: 20px;
-}
-
-/* Desktop */
-@media (min-width: 768px) {
-  .zodiac-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-/* Mobile */
-@media (max-width: 767px) {
-  .zodiac-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-/* ========================= */
-/*       ZODIAC CARD         */
-/* ========================= */
-
-.zodiac-card {
-  padding: 18px 10px;
-  border-radius: 18px;
-  text-align: center;
-  cursor: pointer;
-  background: var(--vkui--color_background_secondary);
-  transition: all 0.25s ease;
-  border: 2px solid transparent;
-  animation: fadeUp 0.4s ease forwards;
-}
-
-.zodiac-card:hover {
-  transform: translateY(-4px);
-}
-
-.zodiac-card.active {
-  border: 2px solid var(--vkui--color_accent);
-  box-shadow: 0 0 18px rgba(63, 138, 224, 0.35);
-  transform: translateY(-6px);
-}
-
-.zodiac-icon {
-  font-size: 30px;
-  margin-bottom: 6px;
-}
-
-.zodiac-name {
-  font-weight: 500;
-  font-size: 15px;
-}
-
-
-.accent-orange .zodiac-card.active {
+body.orange .zodiac-card.active {
   border-color: #ff9500;
 }
 
-.accent-purple .zodiac-card.active {
+body.purple .zodiac-card.active {
   border-color: #8e44ad;
-}
-
-
-/* ========================= */
-/*        ANIMATIONS         */
-/* ========================= */
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
