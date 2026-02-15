@@ -1,4 +1,24 @@
-/* ===== Zodiac Grid Layout ===== */
+/* ========================= */
+/*        ACCENT SYSTEM      */
+/* ========================= */
+
+/* Меняем акцент через data-атрибут на <html> */
+
+:root[data-accent="blue"] {
+  --vkui--color_accent: #3f8ae0;
+}
+
+:root[data-accent="orange"] {
+  --vkui--color_accent: #ff9500;
+}
+
+:root[data-accent="purple"] {
+  --vkui--color_accent: #8e44ad;
+}
+
+/* ========================= */
+/*       ZODIAC GRID         */
+/* ========================= */
 
 .zodiac-grid {
   display: grid;
@@ -20,7 +40,9 @@
   }
 }
 
-/* ===== Zodiac Card ===== */
+/* ========================= */
+/*       ZODIAC CARD         */
+/* ========================= */
 
 .zodiac-card {
   padding: 18px 10px;
@@ -30,6 +52,7 @@
   background: var(--vkui--color_background_secondary);
   transition: all 0.25s ease;
   border: 2px solid transparent;
+  animation: fadeUp 0.4s ease forwards;
 }
 
 .zodiac-card:hover {
@@ -52,7 +75,9 @@
   font-size: 15px;
 }
 
-/* ===== Animation ===== */
+/* ========================= */
+/*        ANIMATIONS         */
+/* ========================= */
 
 @keyframes fadeUp {
   from {
@@ -63,40 +88,4 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.zodiac-card {
-  padding: 18px 10px;
-  border-radius: 18px;
-  text-align: center;
-  cursor: pointer;
-  background: var(--vkui--color_background_secondary);
-  transition: all 0.25s ease;
-  border: 2px solid transparent;
-  animation: fadeUp 0.4s ease forwards;
-}
-
-:root {
-  --accent-orange: #ff9500;
-  --accent-purple: #8e44ad;
-}
-
-body.orange {
-  --vkui--color_accent: var(--accent-orange);
-}
-
-body.purple {
-  --vkui--color_accent: var(--accent-purple);
-}
-
-:root[data-accent="blue"] {
-  --vkui--color_accent: #3f8ae0;
-}
-
-:root[data-accent="orange"] {
-  --vkui--color_accent: #ff9500;
-}
-
-:root[data-accent="purple"] {
-  --vkui--color_accent: #8e44ad;
 }
