@@ -17,12 +17,13 @@ import { ConfigProvider } from "@vkontakte/vkui";
 import { SplitLayout, SplitCol } from "@vkontakte/vkui";
 import { ThemeProvider } from "./context/ThemeContext";
 import { useEffect } from "react";
-
+import useFreeGeneration from "./hooks/useFreeGeneration";
 
 
 
 
 export default function App() {
+  
   // Навигация
   const [activePanel, setActivePanel] = useState("home");
   const [contextOpened, setContextOpened] = useState(false);
@@ -30,12 +31,19 @@ export default function App() {
   // Генерации
   const [available, setAvailable] = useState(5);
 
+  // Бесплатная генерация
+  const { timeLeft, handleFree, formatTime } = useFreeGeneration();
+const addGeneration = () => {
+  setAvailable(prev => prev + 1);
+};
+
   // Знак зодиака
   const [selectedSign, setSelectedSign] = useState(null);
 
   // Темы
   const [theme, setTheme] = useState("light");
   const [accent, setAccent] = useState("orange");
+
 
   // Модалка
   const [activeModal, setActiveModal] = useState(null);
