@@ -43,7 +43,7 @@ export default function App() {
 
   return (
     <AdaptivityProvider>
-      <AppRoot appearance={theme}>
+      <AppRoot appearance={theme === "dark" ? "dark" : "light"}>
 
         {/* Хедер */}
         <AppHeader
