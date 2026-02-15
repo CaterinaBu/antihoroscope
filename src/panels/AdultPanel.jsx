@@ -1,57 +1,43 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
-import AppHeader from "../layout/AppHeader";
-
+import { useState } from "react";
 
 export default function AdultPanel({
   id,
-  contextOpened,
-  setContextOpened,
-  switchPanel,
-  adultConfirmed,
-  setAdultConfirmed,
-  generateAdult,
+  generate,
   available
 }) {
+  const [confirmed, setConfirmed] = useState(false);
+
   return (
     <Panel id={id}>
+      <Div>
+        {!confirmed ? (
+          <>
+            <h2>18+</h2>
+            <Button
+              stretched
+              mode="primary"
+              onClick={() => setConfirmed(true)}
+            >
+              Мне есть 18 лет
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              stretched
+              mode="primary"
+              onClick={generate}
+            >
+              Получить предсказание 18+
+            </Button>
+          </>
+        )}
 
-      <AppHeader
-        title="Антигороскоп"
-        available={available}
-        onFreeClick={onFreeClick}
-        timeLeft={timeLeft}
-      />
-      
-      {!adultConfirmed ? (
-        <Div style={{ textAlign: "center", marginTop: 80 }}>
-          <h3>Контент 18+</h3>
-          <p>Подтвердите, что вам исполнилось 18 лет.</p>
-
-          <Button
-            size="l"
-            mode="primary"
-            onClick={() => setAdultConfirmed(true)}
-          >
-            Мне есть 18 лет
-          </Button>
+        <Div style={{ marginTop: 20 }}>
+          Доступно: {available}
         </Div>
-      ) : (
-        <Div style={{ textAlign: "center", marginTop: 80 }}>
-          <h3>18+ Предсказание</h3>
-
-          <Button
-            size="l"
-            mode="primary"
-            onClick={generateAdult}
-          >
-            Получить предсказание
-          </Button>
-
-          <Div style={{ marginTop: 15 }}>
-            Доступно: {available}
-          </Div>
-        </Div>
-      )}
+      </Div>
     </Panel>
   );
 }
