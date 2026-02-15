@@ -2,7 +2,10 @@ import { useState } from "react";
 import {
   AdaptivityProvider,
   AppRoot,
-  View
+  View,
+  ModalRoot,
+  ModalCard,
+  Button
 } from "@vkontakte/vkui";
 
 import HomePanel from "./panels/HomePanel";
@@ -12,108 +15,153 @@ import ThemePanel from "./panels/ThemePanel";
 import AboutPanel from "./panels/AboutPanel";
 
 export default function App() {
-  // Навигация
+  // ===== Навигация =====
   const [activePanel, setActivePanel] = useState("home");
-
-  // Меню
   const [contextOpened, setContextOpened] = useState(false);
 
-  // Генерации
+  // ===== Генерации =====
   const [available, setAvailable] = useState(5);
 
-  // Знак зодиака
+  // ===== Знаки =====
   const [selectedSign, setSelectedSign] = useState(null);
 
-  // Темы
+  // ===== Темы =====
   const [theme, setTheme] = useState("light");
   const [accent, setAccent] = useState("orange");
 
-  // ====== Переключение панели ======
+  // ===== Модалка =====
+  const [activeModal, setActiveModal] = useState(null);
+  const [currentMessage, setCurrentMessage] = useState("");
+
+  // ===== Переключение панелей =====
   const switchPanel = (panel) => {
     setActivePanel(panel);
     setContextOpened(false);
   };
 
-  // ====== Генерация обычного ======
+  // ===== Обычные предсказания =====
   const generateHome = () => {
     if (available <= 0) return;
+
+    const messages = [
+      "Вселенная подмигнула вам, но вы этого не заметили.",
+      "Великие дела подождут, а вот чай — не должен остыть.",
+      "Сегодня можно ничего не делать. И это будет успех.",
+      "Вы почти гений. Почти."
+    ];
+
+    const random =
+      messages[Math.floor(Math.random() * messages.length)];
+
+    setCurrentMessage(random);
+    setActiveModal("message");
     setAvailable((prev) => prev - 1);
-    alert("Предсказание сгенерировано 😉");
   };
 
-  // ====== Генерация по знаку ======
+  // ===== По знаку =====
   const generateZodiac = () => {
     if (!selectedSign) {
-      alert("Выберите знак зодиака");
+      setCurrentMessage("Сначала выберите знак зодиака.");
+      setActiveModal("message");
       return;
     }
+
     if (available <= 0) return;
+
+    setCurrentMessage(
+      `Для ${selectedSign}: сегодня вы удивите сами себя.`
+    );
+    setActiveModal("message");
     setAvailable((prev) => prev - 1);
-    alert(`Предсказание для ${selectedSign}`);
   };
 
-  // ====== Генерация 18+ ======
+  // ===== 18+ =====
   const generateAdult = () => {
     if (available <= 0) return;
+
+    setCurrentMessage("18+ предсказание: сегодня будет жарко 😉");
+    setActiveModal("message");
     setAvailable((prev) => prev - 1);
-    alert("18+ предсказание 😉");
   };
+
+  // ===== Модалка =====
+  const modal = (
+    <ModalRoot activeModal={activeModal}>
+      <ModalCard
+        id="message"
+        onClose={() => setActiveModal(null)}
+        header="Ваше предсказание"
+      >
+        <div style={{ marginBottom: 20 }}>
+          {currentMessage}
+        </div>
+
+        <Button
+          stretched
+          mode="primary"
+          onClick={() => setActiveModal(null)}
+        >
+          Закрыть
+        </Button>
+      </ModalCard>
+    </ModalRoot>
+  );
 
   return (
     <AdaptivityProvider>
       <AppRoot
         appearance={theme === "dark" ? "dark" : "light"}
+        modal={modal}
       >
         <div className={`app ${theme} ${accent}`}>
           <View activePanel={activePanel}>
-  <HomePanel
-    id="home"
-    contextOpened={contextOpened}
-    setContextOpened={setContextOpened}
-    switchPanel={switchPanel}
-    generateHome={generateHome}
-    available={available}
-  />
+            <HomePanel
+              id="home"
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              generateHome={generateHome}
+              available={available}
+            />
 
-  <ZodiacPanel
-    id="zodiac"
-    contextOpened={contextOpened}
-    setContextOpened={setContextOpened}
-    switchPanel={switchPanel}
-    selectedSign={selectedSign}
-    setSelectedSign={setSelectedSign}
-    generateZodiac={generateZodiac}
-    available={available}
-  />
+            <ZodiacPanel
+              id="zodiac"
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              selectedSign={selectedSign}
+              setSelectedSign={setSelectedSign}
+              generateZodiac={generateZodiac}
+              available={available}
+            />
 
-  <AdultPanel
-    id="adult"
-    contextOpened={contextOpened}
-    setContextOpened={setContextOpened}
-    switchPanel={switchPanel}
-    generateAdult={generateAdult}
-    available={available}
-  />
+            <AdultPanel
+              id="adult"
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              generateAdult={generateAdult}
+              available={available}
+            />
 
-  <ThemePanel
-    id="theme"
-    contextOpened={contextOpened}
-    setContextOpened={setContextOpened}
-    switchPanel={switchPanel}
-    theme={theme}
-    setTheme={setTheme}
-    accent={accent}
-    setAccent={setAccent}
-  />
+            <ThemePanel
+              id="theme"
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+              theme={theme}
+              setTheme={setTheme}
+              accent={accent}
+              setAccent={setAccent}
+            />
 
-  <AboutPanel
-    id="about"
-    contextOpened={contextOpened}
-    setContextOpened={setContextOpened}
-    switchPanel={switchPanel}
-  />
-</View>
-
+            <AboutPanel
+              id="about"
+              contextOpened={contextOpened}
+              setContextOpened={setContextOpened}
+              switchPanel={switchPanel}
+            />
+          </View>
         </div>
       </AppRoot>
     </AdaptivityProvider>
