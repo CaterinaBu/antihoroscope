@@ -11,7 +11,7 @@ export default function ThemePanel({
   const { theme, setTheme, accent, setAccent } = useTheme();
 
   return (
-    <Panel nav={nav}>
+    <Panel id={id}>
 
       <Header
         title="Тема"
