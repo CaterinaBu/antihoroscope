@@ -19,6 +19,7 @@ export default function AdultPanel({
         contextOpened={contextOpened}
         setContextOpened={setContextOpened}
         switchPanel={switchPanel}
+        handleFree={() => handleFree(addGeneration)}
       />
 
       {!adultConfirmed ? (
