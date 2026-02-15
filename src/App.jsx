@@ -86,7 +86,9 @@ export default function App() {
     <AdaptivityProvider>
       <AppRoot appearance={theme}>
 
-        <AppHeader
+        <View activePanel={activePanel} modal={modal}>
+
+                  <AppHeader
           title="Антигороскоп"
           contextOpened={contextOpened}
           setContextOpened={setContextOpened}
@@ -95,8 +97,7 @@ export default function App() {
           timeLeft={timeLeft}
           formatTime={formatTime}
         />
-
-        <View activePanel={activePanel} modal={modal}>
+          
           <HomePanel id="home" generateHome={generateHome} available={available} />
           <ZodiacPanel id="zodiac" />
           <AdultPanel id="adult" />
