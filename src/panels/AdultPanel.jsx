@@ -12,7 +12,7 @@ export default function AdultPanel({
   available
 }) {
   return (
-    <Panel id={id}>
+    <Panel nav={nav}>
 
       <Header
         title="18+"
