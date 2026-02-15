@@ -1,42 +1,25 @@
-import { ModalRoot, ModalPage, Button, Div } from "@vkontakte/vkui";
-import { useEffect, useState } from "react";
+import { ModalRoot, ModalCard, Button } from "@vkontakte/vkui";
 
-export default function PredictionModal({ active, text, onClose, onNew }) {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    if (active) {
-      setTimeout(() => setVisible(true), 50);
-    } else {
-      setVisible(false);
-    }
-  }, [active]);
-
+export default function PredictionModal({
+  activeModal,
+  message,
+  onClose
+}) {
   return (
-    <ModalRoot activeModal={active ? "prediction" : null}>
-      <ModalPage id="prediction" onClose={onClose}>
-        <Div
-          style={{
-            opacity: visible ? 1 : 0,
-            transform: visible ? "scale(1)" : "scale(0.9)",
-            transition: "all 0.3s ease",
-            textAlign: "center",
-            fontSize: 18,
-            padding: 40
-          }}
-        >
-          {text}
-        </Div>
+    <ModalRoot activeModal={activeModal}>
+      <ModalCard
+        id="prediction"
+        onClose={onClose}
+        header="Ваше предсказание"
+      >
+        <div style={{ marginBottom: 20 }}>
+          {message}
+        </div>
 
-        <Div style={{ display: "flex", gap: 10 }}>
-          <Button stretched mode="secondary" onClick={onClose}>
-            Закрыть
-          </Button>
-          <Button stretched onClick={onNew}>
-            Новое предсказание
-          </Button>
-        </Div>
-      </ModalPage>
+        <Button stretched mode="primary" onClick={onClose}>
+          Закрыть
+        </Button>
+      </ModalCard>
     </ModalRoot>
   );
 }
