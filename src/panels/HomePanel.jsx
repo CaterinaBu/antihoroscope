@@ -1,5 +1,4 @@
 import { Panel, Div, Button } from "@vkontakte/vkui";
-import Header from "../layout/Header";
 
 export default function HomePanel({
   id,
@@ -11,18 +10,6 @@ export default function HomePanel({
 }) {
   return (
     <Panel id={id}>
-
-      <Header
-  title="Антигороскоп"
-  contextOpened={contextOpened}
-  setContextOpened={setContextOpened}
-  switchPanel={switchPanel}
-  available={available}
-
-        timeLeft={timeLeft}
-  handleFree={() => handleFree(addGeneration)}
-  formatTime={formatTime}
-/>
 
 
       <Div style={{ textAlign: "center", marginTop: 80 }}>
