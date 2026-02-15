@@ -34,6 +34,7 @@ export default function ZodiacPanel({
         contextOpened={contextOpened}
         setContextOpened={setContextOpened}
         switchPanel={switchPanel}
+        handleFree={() => handleFree(addGeneration)}
       />
 
       <Div>
