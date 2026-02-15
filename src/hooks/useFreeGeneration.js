@@ -1,12 +1,12 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
-const DAY = 24 * 60 * 60 * 1000;
+const ONE_DAY = 24 * 60 * 60 * 1000;
 
 export function useFreeGeneration() {
   const [available, setAvailable] = useState(5);
   const [timeLeft, setTimeLeft] = useState(0);
 
-  // Загружаем сохранённое время
+  // Проверка таймера при загрузке
   useEffect(() => {
     const savedTime = localStorage.getItem("freeGenerationTime");
 
@@ -21,15 +21,15 @@ export function useFreeGeneration() {
     }
   }, []);
 
-  // Таймер
+  // Таймер обратного отсчёта
   useEffect(() => {
     if (timeLeft <= 0) return;
 
     const interval = setInterval(() => {
-      setTimeLeft((prev) => {
+      setTimeLeft(prev => {
         if (prev <= 1000) {
-          clearInterval(interval);
           localStorage.removeItem("freeGenerationTime");
+          clearInterval(interval);
           return 0;
         }
         return prev - 1000;
@@ -39,35 +39,34 @@ export function useFreeGeneration() {
     return () => clearInterval(interval);
   }, [timeLeft]);
 
-  // Получить бесплатную генерацию
+  const addGeneration = () => {
+    setAvailable(prev => prev + 1);
+  };
+
   const handleFree = () => {
     if (timeLeft > 0) return;
 
-    const nextTime = Date.now() + DAY;
+    addGeneration();
+
+    const nextTime = Date.now() + ONE_DAY;
     localStorage.setItem("freeGenerationTime", nextTime);
-
-    setAvailable((prev) => prev + 1);
-    setTimeLeft(DAY);
-  };
-
-  const addGeneration = () => {
-    setAvailable((prev) => prev + 1);
+    setTimeLeft(ONE_DAY);
   };
 
   const formatTime = (ms) => {
-    const totalSeconds = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
+    const total = Math.floor(ms / 1000);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
 
     return `${hours}ч ${minutes}м ${seconds}с`;
   };
 
   return {
     available,
-    addGeneration,
-    handleFree,
     timeLeft,
-    formatTime
+    handleFree,
+    formatTime,
+    setAvailable
   };
 }
