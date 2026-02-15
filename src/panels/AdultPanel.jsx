@@ -15,12 +15,16 @@ export default function AdultPanel({
     <Panel id={id}>
 
       <Header
-        title="18+"
-        contextOpened={contextOpened}
-        setContextOpened={setContextOpened}
-        switchPanel={switchPanel}
-        handleFree={() => handleFree(addGeneration)}
-      />
+  title="Антигороскоп"
+  contextOpened={contextOpened}
+  setContextOpened={setContextOpened}
+  switchPanel={switchPanel}
+  available={available}
+  handleFree={() => handleFree(addGeneration)}
+  timeLeft={timeLeft}
+  formatTime={formatTime}
+/>
+
 
       {!adultConfirmed ? (
         <Div style={{ textAlign: "center", marginTop: 80 }}>
