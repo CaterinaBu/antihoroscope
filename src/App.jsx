@@ -20,7 +20,6 @@ import AboutPanel from "./panels/AboutPanel";
 import { useTheme } from "./context/ThemeContext";
 import { useFreeGeneration } from "./hooks/useFreeGeneration";
 import { usePredictions } from "./hooks/usePredictions";
-import { ConfigProvider } from "@vkontakte/vkui";
 
 
 export default function App() {
