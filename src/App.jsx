@@ -33,16 +33,20 @@ export default function App() {
 
   const { theme, accent } = useTheme();
 
-  const { available } = useFreeGeneration();
+  const {
+  available,
+  addGeneration,
+  decreaseGeneration
+} = useFreeGeneration();
 
   const {
-    activeModal,
-    currentMessage,
-    closeModal,
-    generateHome,
-    generateZodiac,
-    generateAdult
-  } = usePredictions();
+  activeModal,
+  currentMessage,
+  closeModal,
+  generateHome,
+  generateZodiac,
+  generateAdult
+} = usePredictions(available, decreaseGeneration);
 
   return (
     <ConfigProvider
