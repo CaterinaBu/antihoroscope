@@ -32,7 +32,6 @@ export default function App() {
   };
 
   const { theme, accent } = useTheme();
-
   const { available, decreaseGeneration } = useFreeGeneration();
 
   const {
@@ -50,7 +49,6 @@ export default function App() {
     if (activePanel === "adult") generateAdult();
   };
 
-  // ✅ ВОТ ГДЕ ДОЛЖЕН БЫТЬ ModalRoot
   const modal = (
     <ModalRoot activeModal={activeModal}>
       <PredictionModal
@@ -65,7 +63,7 @@ export default function App() {
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
-        <AppRoot modal={modal}>   {/* ← ВАЖНО */}
+        <AppRoot>
 
           <AppHeader
             onMenuClick={() => setMenuOpened(true)}
@@ -92,7 +90,8 @@ export default function App() {
             </ActionSheet>
           )}
 
-          <View activePanel={activePanel}>
+          {/* 🔥 ВАЖНО — modal здесь */}
+          <View activePanel={activePanel} modal={modal}>
             <HomePanel id="home" generate={generateHome} available={available} />
             <ZodiacPanel id="zodiac" generate={generateZodiac} available={available} />
             <AdultPanel id="adult" generate={generateAdult} available={available} />
