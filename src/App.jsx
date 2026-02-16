@@ -65,6 +65,8 @@ export default function App() {
     </ModalRoot>
   );
 
+  console.log(activeModal);
+
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
