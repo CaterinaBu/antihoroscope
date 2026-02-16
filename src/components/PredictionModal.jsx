@@ -16,19 +16,14 @@ export default function PredictionModal({
         {message}
       </div>
 
-      <Button
-        stretched
-        mode="primary"
-        style={{ marginBottom: 10 }}
-        onClick={onAgain}
-      >
+      <Button stretched mode="primary" onClick={onAgain}>
         Ещё предсказание
       </Button>
 
       <Button
         stretched
         mode="secondary"
-        style={{ marginBottom: 10 }}
+        style={{ marginTop: 10 }}
         onClick={() => navigator.share?.({ text: message })}
       >
         Поделиться
@@ -37,6 +32,7 @@ export default function PredictionModal({
       <Button
         stretched
         mode="tertiary"
+        style={{ marginTop: 10 }}
         onClick={onClose}
       >
         Закрыть
