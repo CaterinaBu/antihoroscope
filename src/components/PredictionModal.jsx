@@ -11,43 +11,41 @@ export default function PredictionModal({
     <ModalCard
       id={id}
       onClose={onClose}
-      className="prediction-modal"
+      header={<span className="prediction-header">Ваше предсказание</span>}
     >
-      <div className="prediction-header">
-        Ваше предсказание
-      </div>
-
       <div className="prediction-text">
         {message}
       </div>
 
-      <div className="prediction-buttons">
-        <Button
-          stretched
-          mode="primary"
-          onClick={onAgain}
-        >
-          Ещё предсказание
-        </Button>
+      <Button
+        stretched
+        mode="primary"
+        className="prediction-button"
+        onClick={onAgain}
+      >
+        ✨ Ещё предсказание
+      </Button>
 
-        <Button
-          stretched
-          mode="secondary"
-          onClick={() =>
-            navigator.share?.({ text: message })
-          }
-        >
-          Поделиться
-        </Button>
+      <Button
+        stretched
+        mode="secondary"
+        className="prediction-button"
+        onClick={() =>
+          navigator.share?.({
+            text: message
+          })
+        }
+      >
+        🔮 Поделиться
+      </Button>
 
-        <Button
-          stretched
-          mode="tertiary"
-          onClick={onClose}
-        >
-          Закрыть
-        </Button>
-      </div>
+      <Button
+        stretched
+        mode="tertiary"
+        onClick={onClose}
+      >
+        Закрыть
+      </Button>
     </ModalCard>
   );
 }
