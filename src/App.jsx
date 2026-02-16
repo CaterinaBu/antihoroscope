@@ -53,7 +53,7 @@ export default function App() {
     if (activePanel === "adult") generateAdult();
   };
 
-  // 🔥 создаём modal root
+  // ✅ ПРАВИЛЬНЫЙ modal root
   const modal = (
     <ModalRoot activeModal={activeModal}>
       <PredictionModal
@@ -64,8 +64,6 @@ export default function App() {
       />
     </ModalRoot>
   );
-
-  console.log(activeModal);
 
   return (
     <ConfigProvider appearance={theme} accent={accent}>
@@ -97,16 +95,7 @@ export default function App() {
             </ActionSheet>
           )}
 
-          <View activePanel={activePanel}
-  modal={
-    <PredictionModal
-      activeModal={activeModal}
-      message={currentMessage}
-      onClose={closeModal}
-      onAgain={handleAgain}
-    />
-  }
-            >
+          <View activePanel={activePanel} modal={modal}>
             <HomePanel id="home" generate={generateHome} available={available} />
             <ZodiacPanel id="zodiac" generate={generateZodiac} available={available} />
             <AdultPanel id="adult" generate={generateAdult} available={available} />
