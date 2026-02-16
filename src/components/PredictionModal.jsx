@@ -30,9 +30,7 @@ export default function PredictionModal({
         mode="secondary"
         style={{ marginBottom: 10 }}
         onClick={() =>
-          navigator.share?.({
-            text: message
-          })
+          navigator.share?.({ text: message })
         }
       >
         Поделиться
