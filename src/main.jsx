@@ -4,7 +4,7 @@ import App from "./App";
 import { ThemeProvider } from "./context/ThemeContext";
 
 import "@vkontakte/vkui/dist/vkui.css";
-//import "./App.css";
+import "./App.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
