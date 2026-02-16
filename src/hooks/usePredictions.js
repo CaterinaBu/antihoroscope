@@ -3,6 +3,7 @@ import { useState } from "react";
 export function usePredictions(available, decreaseGeneration) {
   const [activeModal, setActiveModal] = useState(null);
   const [currentMessage, setCurrentMessage] = useState("");
+  const [noGenerations, setNoGenerations] = useState(false);
 
   const messages = [
     "Вселенная подмигнула вам, но вы этого не заметили.",
@@ -13,7 +14,10 @@ export function usePredictions(available, decreaseGeneration) {
 
   const generate = () => {
     if (available <= 0) {
-      setCurrentMessage("Нет доступных предсказаний. Посмотрите рекламу 😉");
+      setNoGenerations(true);
+      setCurrentMessage(
+        "Нет доступных предсказаний. Посмотрите рекламу, чтобы получить ещё одно."
+      );
       setActiveModal("message");
       return;
     }
@@ -21,10 +25,9 @@ export function usePredictions(available, decreaseGeneration) {
     const random =
       messages[Math.floor(Math.random() * messages.length)];
 
+    setNoGenerations(false);
     setCurrentMessage(random);
     decreaseGeneration();
-    console.log("OPENING MODAL");
-
     setActiveModal("message");
   };
 
@@ -36,6 +39,7 @@ export function usePredictions(available, decreaseGeneration) {
     activeModal,
     currentMessage,
     closeModal,
+    noGenerations,
     generateHome: generate,
     generateZodiac: generate,
     generateAdult: generate
