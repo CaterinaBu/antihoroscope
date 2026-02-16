@@ -66,47 +66,48 @@ const modal = (
   </ModalRoot>
 );
 
+return (
+  <ConfigProvider appearance={theme} accent={accent}>
+    <AdaptivityProvider>
+      <AppRoot modal={modal}>
 
-  return (
-    <ConfigProvider appearance={theme} accent={accent}>
-      <AdaptivityProvider>
-        <AppRoot>
+        <AppHeader
+          onMenuClick={() => setMenuOpened(true)}
+          available={available}
+        />
 
-          <AppHeader
-            onMenuClick={() => setMenuOpened(true)}
-            available={available}
-          />
+        {menuOpened && (
+          <ActionSheet onClose={() => setMenuOpened(false)}>
+            <ActionSheetItem onClick={() => switchPanel("home")}>
+              Главная
+            </ActionSheetItem>
+            <ActionSheetItem onClick={() => switchPanel("zodiac")}>
+              По знакам зодиака
+            </ActionSheetItem>
+            <ActionSheetItem onClick={() => switchPanel("adult")}>
+              18+
+            </ActionSheetItem>
+            <ActionSheetItem onClick={() => switchPanel("theme")}>
+              Тема
+            </ActionSheetItem>
+            <ActionSheetItem onClick={() => switchPanel("about")}>
+              О нас
+            </ActionSheetItem>
+          </ActionSheet>
+        )}
 
-          {menuOpened && (
-            <ActionSheet onClose={() => setMenuOpened(false)}>
-              <ActionSheetItem onClick={() => switchPanel("home")}>
-                Главная
-              </ActionSheetItem>
-              <ActionSheetItem onClick={() => switchPanel("zodiac")}>
-                По знакам зодиака
-              </ActionSheetItem>
-              <ActionSheetItem onClick={() => switchPanel("adult")}>
-                18+
-              </ActionSheetItem>
-              <ActionSheetItem onClick={() => switchPanel("theme")}>
-                Тема
-              </ActionSheetItem>
-              <ActionSheetItem onClick={() => switchPanel("about")}>
-                О нас
-              </ActionSheetItem>
-            </ActionSheet>
-          )}
+        <View activePanel={activePanel}>
+          <HomePanel id="home" generate={generateHome} available={available} />
+          <ZodiacPanel id="zodiac" generate={generateZodiac} available={available} />
+          <AdultPanel id="adult" generate={generateAdult} available={available} />
+          <ThemePanel id="theme" />
+          <AboutPanel id="about" />
+        </View>
 
-          <View activePanel={activePanel} modal={modal}>
-            <HomePanel id="home" generate={generateHome} available={available} />
-            <ZodiacPanel id="zodiac" generate={generateZodiac} available={available} />
-            <AdultPanel id="adult" generate={generateAdult} available={available} />
-            <ThemePanel id="theme" />
-            <AboutPanel id="about" />
-          </View>
+      </AppRoot>
+    </AdaptivityProvider>
+  </ConfigProvider>
+);
 
-        </AppRoot>
-      </AdaptivityProvider>
-    </ConfigProvider>
-  );
+  
 }
