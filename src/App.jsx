@@ -70,16 +70,7 @@ export default function App() {
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
-        <AppRoot
-          modal={
-    <PredictionModal
-      activeModal={activeModal}
-      message={currentMessage}
-      onClose={closeModal}
-      onAgain={handleAgain}
-    />
-  }
-          >
+        <AppRoot>
 
           <AppHeader
             onMenuClick={() => setMenuOpened(true)}
@@ -106,7 +97,16 @@ export default function App() {
             </ActionSheet>
           )}
 
-          <View activePanel={activePanel} modal={modal}>
+          <View activePanel={activePanel}
+  modal={
+    <PredictionModal
+      activeModal={activeModal}
+      message={currentMessage}
+      onClose={closeModal}
+      onAgain={handleAgain}
+    />
+  }
+            >
             <HomePanel id="home" generate={generateHome} available={available} />
             <ZodiacPanel id="zodiac" generate={generateZodiac} available={available} />
             <AdultPanel id="adult" generate={generateAdult} available={available} />
