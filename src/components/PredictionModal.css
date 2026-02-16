@@ -1,61 +1,33 @@
-/* === Контейнер модалки === */
-
-.prediction-modal {
-  backdrop-filter: blur(8px);
-  animation: fadeScale 0.35s ease forwards;
-}
-
-/* === Заголовок === */
-
 .prediction-header {
-  font-size: 14px;
-  opacity: 0.6;
-  margin-bottom: 18px;
-  text-align: center;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  font-size: 16px;
+  opacity: 0.7;
+  font-weight: 500;
 }
-
-/* === Текст предсказания === */
 
 .prediction-text {
-  font-size: 20px;
-  font-weight: 500;
-  text-align: center;
-  margin-bottom: 28px;
+  margin: 28px 0 36px 0;
+  font-size: 22px;
   line-height: 1.6;
+  font-weight: 600;
+  text-align: center;
+  animation: fadeInMagic 0.5s ease;
+
   color: var(--vkui--color_text_accent);
-  animation: fadeUp 0.4s ease forwards;
 }
 
-/* === Кнопки === */
-
-.prediction-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.prediction-button {
+  margin-bottom: 12px;
 }
 
-/* === Анимации === */
-
-@keyframes fadeScale {
+@keyframes fadeInMagic {
   from {
     opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
+    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0);
   }
 }
