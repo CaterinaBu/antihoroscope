@@ -23,6 +23,8 @@ export function usePredictions(available, decreaseGeneration) {
 
     setCurrentMessage(random);
     decreaseGeneration();
+    console.log("OPENING MODAL");
+
     setActiveModal("message");
   };
 
