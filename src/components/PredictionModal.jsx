@@ -28,7 +28,12 @@ export default function PredictionModal({
         <div className="prediction-buttons">
           {noGenerations ? (
             <>
-              <Button stretched mode="primary" onClick={onAd}>
+              <Button
+  stretched
+  mode="primary"
+  className="ad-button"
+  onClick={onAd}
+>
                 Смотреть рекламу
               </Button>
 
