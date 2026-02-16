@@ -32,13 +32,15 @@ export default function App() {
     useFreeGeneration();
 
   const {
-    activeModal,
-    currentMessage,
-    closeModal,
-    generateHome,
-    generateZodiac,
-    generateAdult
-  } = usePredictions(available, decreaseGeneration);
+  activeModal,
+  currentMessage,
+  closeModal,
+  noGenerations,
+  generateHome,
+  generateZodiac,
+  generateAdult
+} = usePredictions(available, decreaseGeneration);
+
 
   const handleAgain = () => {
     if (activePanel === "home") generateHome();
@@ -54,11 +56,21 @@ export default function App() {
           {/* 🔥 МОДАЛКА ДОЛЖНА БЫТЬ ЗДЕСЬ */}
           <ModalRoot activeModal={activeModal}>
             <PredictionModal
-              id="message"
-              message={currentMessage}
-              onClose={closeModal}
-              onAgain={handleAgain}
-            />
+  id="message"
+  message={currentMessage}
+  onClose={closeModal}
+  onAgain={handleAgain}
+  noGenerations={noGenerations}
+  onAd={() => {
+    console.log("Показ рекламы");
+    closeModal();
+  }}
+  onShop={() => {
+    setActivePanel("shop");
+    closeModal();
+  }}
+/>
+
           </ModalRoot>
 
           <AppHeader
