@@ -68,7 +68,16 @@ export default function App() {
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
-        <AppRoot>
+        <AppRoot
+          modal={
+    <PredictionModal
+      activeModal={activeModal}
+      message={currentMessage}
+      onClose={closeModal}
+      onAgain={handleAgain}
+    />
+  }
+          >
 
           <AppHeader
             onMenuClick={() => setMenuOpened(true)}
