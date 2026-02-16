@@ -1,3 +1,4 @@
+/* Заголовок */
 .prediction-header {
   font-size: 14px;
   font-weight: 500;
@@ -5,7 +6,12 @@
   letter-spacing: 0.5px;
 }
 
-/* Основной текст */
+/* Контейнер */
+.prediction-content {
+  padding-top: 8px;
+}
+
+/* Текст предсказания */
 .prediction-text {
   font-size: 22px;
   font-weight: 600;
@@ -13,7 +19,7 @@
   text-align: center;
   margin: 28px 0 36px 0;
 
-  /* Нейтральный цвет */
+  /* Нейтральный цвет (адаптируется под тему) */
   color: inherit;
 
   animation: fadeUp 0.4s ease;
@@ -26,7 +32,7 @@
   gap: 12px;
 }
 
-/* Анимация */
+/* Плавное появление */
 @keyframes fadeUp {
   from {
     opacity: 0;
