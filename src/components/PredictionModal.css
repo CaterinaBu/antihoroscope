@@ -43,3 +43,23 @@
     transform: translateY(0);
   }
 }
+
+/* === Состояние: закончились предсказания === */
+
+.prediction-empty {
+  opacity: 0.75;
+  animation: emptyPulse 1.2s ease infinite alternate;
+}
+
+/* Мягкая пульсация */
+@keyframes emptyPulse {
+  from {
+    transform: scale(1);
+    text-shadow: 0 0 0px rgba(255, 100, 100, 0);
+  }
+  to {
+    transform: scale(1.02);
+    text-shadow: 0 0 12px rgba(255, 100, 100, 0.25);
+  }
+}
+
