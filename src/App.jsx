@@ -21,6 +21,8 @@ import AboutPanel from "./panels/AboutPanel";
 import { useTheme } from "./context/ThemeContext";
 import { useFreeGeneration } from "./hooks/useFreeGeneration";
 import { usePredictions } from "./hooks/usePredictions";
+import { ModalRoot } from "@vkontakte/vkui";
+
 
 export default function App() {
   const [activePanel, setActivePanel] = useState("home");
@@ -53,18 +55,6 @@ export default function App() {
     if (activePanel === "adult") generateAdult();
   };
 
-  // ✅ ПРАВИЛЬНЫЙ modal root
-  const modal = (
-    <ModalRoot activeModal={activeModal}>
-      <PredictionModal
-        id="message"
-        message={currentMessage}
-        onClose={closeModal}
-        onAgain={handleAgain}
-      />
-    </ModalRoot>
-  );
-
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
@@ -95,7 +85,16 @@ export default function App() {
             </ActionSheet>
           )}
 
-          <View activePanel={activePanel} modal={modal}>
+          <View activePanel={activePanel}
+  modal={
+    <ModalRoot activeModal={activeModal}>
+      <PredictionModal
+        id="message"
+        message={currentMessage}
+        onClose={closeModal}
+        onAgain={handleAgain}
+      />
+    </ModalRoot>>
             <HomePanel id="home" generate={generateHome} available={available} />
             <ZodiacPanel id="zodiac" generate={generateZodiac} available={available} />
             <AdultPanel id="adult" generate={generateAdult} available={available} />
