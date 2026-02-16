@@ -26,11 +26,6 @@ export default function App() {
   const [activePanel, setActivePanel] = useState("home");
   const [menuOpened, setMenuOpened] = useState(false);
 
-  const switchPanel = (panel) => {
-    setActivePanel(panel);
-    setMenuOpened(false);
-  };
-
   const { theme, accent } = useTheme();
 
   const { available, decreaseGeneration } =
@@ -51,21 +46,21 @@ export default function App() {
     if (activePanel === "adult") generateAdult();
   };
 
-  const modal = (
-    <ModalRoot activeModal={activeModal}>
-      <PredictionModal
-        id="message"
-        message={currentMessage}
-        onClose={closeModal}
-        onAgain={handleAgain}
-      />
-    </ModalRoot>
-  );
-
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
-        <AppRoot modal={modal}>
+        <AppRoot>
+
+          {/* 🔥 МОДАЛКА ДОЛЖНА БЫТЬ ЗДЕСЬ */}
+          <ModalRoot activeModal={activeModal}>
+            <PredictionModal
+              id="message"
+              message={currentMessage}
+              onClose={closeModal}
+              onAgain={handleAgain}
+            />
+          </ModalRoot>
+
           <AppHeader
             onMenuClick={() => setMenuOpened(true)}
             available={available}
@@ -73,19 +68,19 @@ export default function App() {
 
           {menuOpened && (
             <ActionSheet onClose={() => setMenuOpened(false)}>
-              <ActionSheetItem onClick={() => switchPanel("home")}>
+              <ActionSheetItem onClick={() => setActivePanel("home")}>
                 Главная
               </ActionSheetItem>
-              <ActionSheetItem onClick={() => switchPanel("zodiac")}>
+              <ActionSheetItem onClick={() => setActivePanel("zodiac")}>
                 По знакам зодиака
               </ActionSheetItem>
-              <ActionSheetItem onClick={() => switchPanel("adult")}>
+              <ActionSheetItem onClick={() => setActivePanel("adult")}>
                 18+
               </ActionSheetItem>
-              <ActionSheetItem onClick={() => switchPanel("theme")}>
+              <ActionSheetItem onClick={() => setActivePanel("theme")}>
                 Тема
               </ActionSheetItem>
-              <ActionSheetItem onClick={() => switchPanel("about")}>
+              <ActionSheetItem onClick={() => setActivePanel("about")}>
                 О нас
               </ActionSheetItem>
             </ActionSheet>
@@ -98,6 +93,7 @@ export default function App() {
             <ThemePanel id="theme" />
             <AboutPanel id="about" />
           </View>
+
         </AppRoot>
       </AdaptivityProvider>
     </ConfigProvider>
