@@ -32,7 +32,9 @@ export default function App() {
   };
 
   const { theme, accent } = useTheme();
-  const { available, decreaseGeneration } = useFreeGeneration();
+
+  const { available, decreaseGeneration } =
+    useFreeGeneration();
 
   const {
     activeModal,
@@ -63,8 +65,7 @@ export default function App() {
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
-        <AppRoot>
-
+        <AppRoot modal={modal}>
           <AppHeader
             onMenuClick={() => setMenuOpened(true)}
             available={available}
@@ -90,15 +91,13 @@ export default function App() {
             </ActionSheet>
           )}
 
-          {/* 🔥 ВАЖНО — modal здесь */}
-          <View activePanel={activePanel} modal={modal}>
+          <View activePanel={activePanel}>
             <HomePanel id="home" generate={generateHome} available={available} />
             <ZodiacPanel id="zodiac" generate={generateZodiac} available={available} />
             <AdultPanel id="adult" generate={generateAdult} available={available} />
             <ThemePanel id="theme" />
             <AboutPanel id="about" />
           </View>
-
         </AppRoot>
       </AdaptivityProvider>
     </ConfigProvider>
