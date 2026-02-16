@@ -1,62 +1,48 @@
 import {
   ModalRoot,
-  ModalPage,
-  ModalPageHeader,
-  Group,
-  Div,
+  ModalCard,
   Button,
-  Spacing
+  Div
 } from "@vkontakte/vkui";
 
 export default function PredictionModal({
   activeModal,
   message,
   onClose,
-  onAgain
+  onMore
 }) {
   return (
-    <ModalRoot activeModal={activeModal} onClose={onClose}>
-      <ModalPage
+    <ModalRoot activeModal={activeModal}>
+      <ModalCard
         id="prediction"
         onClose={onClose}
-        header={<ModalPageHeader>Ваше предсказание</ModalPageHeader>}
+        header="Ваше предсказание"
       >
-        <Group>
-          <Div style={{ textAlign: "center", fontSize: 16 }}>
-            {message}
-          </Div>
+        <Div style={{ marginBottom: 16 }}>
+          {message}
+        </Div>
 
-          <Spacing size={16} />
-
-          {/* Кнопка "Ещё предсказание" */}
+        <Div style={{ display: "flex", gap: 8, flexDirection: "column" }}>
           <Button
             size="l"
             mode="primary"
             stretched
-            onClick={onAgain}
-          >
-            Ещё предсказание
-          </Button>
-
-          <Spacing size={8} />
-
-          {/* Кнопка "Поделиться" */}
-          <Button
-            size="l"
-            mode="secondary"
-            stretched
-            onClick={() =>
-              navigator.share
-                ? navigator.share({ text: message })
-                : alert("Функция шаринга недоступна")
-            }
+            onClick={() => {
+              navigator.clipboard.writeText(message);
+            }}
           >
             Поделиться
           </Button>
 
-          <Spacing size={8} />
+          <Button
+            size="l"
+            mode="secondary"
+            stretched
+            onClick={onMore}
+          >
+            Ещё предсказание
+          </Button>
 
-          {/* Закрыть */}
           <Button
             size="l"
             mode="tertiary"
@@ -65,8 +51,8 @@ export default function PredictionModal({
           >
             Закрыть
           </Button>
-        </Group>
-      </ModalPage>
+        </Div>
+      </ModalCard>
     </ModalRoot>
   );
 }
