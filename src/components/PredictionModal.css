@@ -1,33 +1,37 @@
-.prediction-header {
-  font-size: 16px;
-  opacity: 0.7;
-  font-weight: 500;
+.prediction-content {
+  padding-top: 8px;
 }
 
+/* Текст предсказания */
 .prediction-text {
-  margin: 28px 0 36px 0;
   font-size: 22px;
-  line-height: 1.6;
   font-weight: 600;
+  line-height: 1.6;
   text-align: center;
-  animation: fadeInMagic 0.5s ease;
 
-  color: var(--vkui--color_text_accent);
+  margin-bottom: 32px;
+
+  /* 🔥 правильная переменная */
+  color: var(--vkui--color_background_accent);
+
+  animation: fadeUp 0.4s ease;
 }
 
-.prediction-button {
-  margin-bottom: 12px;
+/* Контейнер кнопок */
+.prediction-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-@keyframes fadeInMagic {
+/* Плавное появление */
+@keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
-    filter: blur(4px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
   }
 }
