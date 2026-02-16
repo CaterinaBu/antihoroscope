@@ -1,58 +1,57 @@
 import {
-  ModalRoot,
   ModalCard,
   Button,
   Div
 } from "@vkontakte/vkui";
 
 export default function PredictionModal({
-  activeModal,
+  id,
   message,
   onClose,
-  onMore
+  onAgain
 }) {
   return (
-    <ModalRoot activeModal={activeModal}>
-      <ModalCard
-        id="prediction"
-        onClose={onClose}
-        header="Ваше предсказание"
+    <ModalCard
+      id={id}
+      header="Ваше предсказание"
+      onClose={onClose}
+    >
+      <Div style={{ marginBottom: 16 }}>
+        {message}
+      </Div>
+
+      <Button
+        size="l"
+        mode="primary"
+        stretched
+        style={{ marginBottom: 8 }}
+        onClick={onAgain}
       >
-        <Div style={{ marginBottom: 16 }}>
-          {message}
-        </Div>
+        Ещё предсказание
+      </Button>
 
-        <Div style={{ display: "flex", gap: 8, flexDirection: "column" }}>
-          <Button
-            size="l"
-            mode="primary"
-            stretched
-            onClick={() => {
-              navigator.clipboard.writeText(message);
-            }}
-          >
-            Поделиться
-          </Button>
+      <Button
+        size="l"
+        mode="secondary"
+        stretched
+        style={{ marginBottom: 8 }}
+        onClick={() =>
+          navigator.share
+            ? navigator.share({ text: message })
+            : alert("Поделиться пока недоступно")
+        }
+      >
+        Поделиться
+      </Button>
 
-          <Button
-            size="l"
-            mode="secondary"
-            stretched
-            onClick={onMore}
-          >
-            Ещё предсказание
-          </Button>
-
-          <Button
-            size="l"
-            mode="tertiary"
-            stretched
-            onClick={onClose}
-          >
-            Закрыть
-          </Button>
-        </Div>
-      </ModalCard>
-    </ModalRoot>
+      <Button
+        size="l"
+        mode="tertiary"
+        stretched
+        onClick={onClose}
+      >
+        Закрыть
+      </Button>
+    </ModalCard>
   );
 }
