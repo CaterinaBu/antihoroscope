@@ -5,7 +5,10 @@ export default function PredictionModal({
   id,
   message,
   onClose,
-  onAgain
+  onAgain,
+  noGenerations,
+  onAd,
+  onShop
 }) {
   return (
     <ModalCard
@@ -23,31 +26,41 @@ export default function PredictionModal({
         </div>
 
         <div className="prediction-buttons">
-          <Button
-            stretched
-            mode="primary"
-            onClick={onAgain}
-          >
-            Ещё предсказание
-          </Button>
+          {noGenerations ? (
+            <>
+              <Button stretched mode="primary" onClick={onAd}>
+                Смотреть рекламу
+              </Button>
 
-          <Button
-            stretched
-            mode="secondary"
-            onClick={() =>
-              navigator.share?.({ text: message })
-            }
-          >
-            Поделиться
-          </Button>
+              <Button stretched mode="secondary" onClick={onShop}>
+                Перейти в магазин
+              </Button>
 
-          <Button
-            stretched
-            mode="tertiary"
-            onClick={onClose}
-          >
-            Закрыть
-          </Button>
+              <Button stretched mode="tertiary" onClick={onClose}>
+                Закрыть
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button stretched mode="primary" onClick={onAgain}>
+                Ещё предсказание
+              </Button>
+
+              <Button
+                stretched
+                mode="secondary"
+                onClick={() =>
+                  navigator.share?.({ text: message })
+                }
+              >
+                Поделиться
+              </Button>
+
+              <Button stretched mode="tertiary" onClick={onClose}>
+                Закрыть
+              </Button>
+            </>
+          )}
         </div>
       </Div>
     </ModalCard>
