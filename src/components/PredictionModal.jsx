@@ -11,7 +11,11 @@ export default function PredictionModal({
     <ModalCard
       id={id}
       onClose={onClose}
-      header="Ваше предсказание"
+      header={
+        <span className="prediction-header">
+          Ваше предсказание
+        </span>
+      }
     >
       <Div className="prediction-content">
         <div className="prediction-text">
@@ -19,7 +23,11 @@ export default function PredictionModal({
         </div>
 
         <div className="prediction-buttons">
-          <Button stretched mode="primary" onClick={onAgain}>
+          <Button
+            stretched
+            mode="primary"
+            onClick={onAgain}
+          >
             Ещё предсказание
           </Button>
 
