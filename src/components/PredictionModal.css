@@ -44,22 +44,25 @@
   }
 }
 
-/* === Состояние: закончились предсказания === */
+/* === Пульсация кнопки рекламы === */
 
-.prediction-empty {
-  opacity: 0.75;
-  animation: emptyPulse 1.2s ease infinite alternate;
+.ad-button {
+  animation: adPulse 1.4s ease infinite;
 }
 
-/* Мягкая пульсация */
-@keyframes emptyPulse {
-  from {
+@keyframes adPulse {
+  0% {
     transform: scale(1);
-    text-shadow: 0 0 0px rgba(255, 100, 100, 0);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
   }
-  to {
-    transform: scale(1.02);
-    text-shadow: 0 0 12px rgba(255, 100, 100, 0.25);
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 16px rgba(0, 0, 0, 0.15);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
   }
 }
+
 
