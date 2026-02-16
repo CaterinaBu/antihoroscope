@@ -8,7 +8,7 @@ export default function PredictionModal({
   return (
     <ModalRoot activeModal={activeModal}>
       <ModalCard
-        id="prediction"
+        id="message"
         onClose={onClose}
         header="Ваше предсказание"
       >
@@ -16,7 +16,12 @@ export default function PredictionModal({
           {message}
         </div>
 
-        <Button stretched mode="primary" onClick={onClose}>
+        <Button
+          stretched
+          mode="primary"
+          style={{ marginBottom: 10 }}
+          onClick={onClose}
+        >
           Закрыть
         </Button>
       </ModalCard>
