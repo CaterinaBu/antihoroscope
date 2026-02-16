@@ -33,10 +33,7 @@ export default function App() {
 
   const { theme, accent } = useTheme();
 
-  const {
-    available,
-    decreaseGeneration
-  } = useFreeGeneration();
+  const { available, decreaseGeneration } = useFreeGeneration();
 
   const {
     activeModal,
