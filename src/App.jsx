@@ -50,6 +50,7 @@ export default function App() {
     if (activePanel === "adult") generateAdult();
   };
 
+  // ✅ ВОТ ГДЕ ДОЛЖЕН БЫТЬ ModalRoot
   const modal = (
     <ModalRoot activeModal={activeModal}>
       <PredictionModal
@@ -64,7 +65,7 @@ export default function App() {
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
-        <AppRoot modal={modal}>
+        <AppRoot modal={modal}>   {/* ← ВАЖНО */}
 
           <AppHeader
             onMenuClick={() => setMenuOpened(true)}
