@@ -27,7 +27,7 @@ export default function PredictionModal({
 
       <Button
         stretched
-        mode="secondary"
+        mode="secondary" 
         style={{ marginBottom: 10 }}
         onClick={() =>
           navigator.share?.({ text: message })
