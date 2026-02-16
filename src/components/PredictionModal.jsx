@@ -21,7 +21,7 @@ export default function PredictionModal({
       }
     >
       <Div className="prediction-content">
-        <div className="prediction-text">
+        <div className={`prediction-text ${noGenerations ? "prediction-empty" : ""}`}>
           {message}
         </div>
 
