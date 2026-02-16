@@ -46,7 +46,7 @@ export default function App() {
   generateHome,
   generateZodiac,
   generateAdult
-} = usePredictions(available, decreaseGeneration);
+} = usePredictions(decreaseGeneration);
 
   const handleAgain = () => {
   if (activePanel === "home") generateHome();
