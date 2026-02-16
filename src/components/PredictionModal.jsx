@@ -10,16 +10,34 @@ export default function PredictionModal({
     <ModalCard
       id={id}
       onClose={onClose}
-      header="Ваше предсказание"
+      header={
+        <div style={{ 
+          fontSize: 16, 
+          fontWeight: 500 
+        }}>
+          Ваше предсказание
+        </div>
+      }
     >
-      <div style={{ marginBottom: 20 }}>
+      {/* Текст предсказания */}
+      <div
+        style={{
+          fontSize: 20,
+          lineHeight: "28px",
+          marginTop: 12,
+          marginBottom: 28,
+          textAlign: "center"
+        }}
+      >
         {message}
       </div>
 
+      {/* Кнопки */}
       <Button
         stretched
+        size="l"
         mode="primary"
-        style={{ marginBottom: 10 }}
+        style={{ marginBottom: 12 }}
         onClick={onAgain}
       >
         Ещё предсказание
@@ -27,15 +45,21 @@ export default function PredictionModal({
 
       <Button
         stretched
+        size="l"
         mode="secondary"
-        style={{ marginBottom: 10 }}
-        onClick={() => navigator.share?.({ text: message })}
+        style={{ marginBottom: 12 }}
+        onClick={() =>
+          navigator.share?.({
+            text: message
+          })
+        }
       >
         Поделиться
       </Button>
 
       <Button
         stretched
+        size="l"
         mode="tertiary"
         onClick={onClose}
       >
