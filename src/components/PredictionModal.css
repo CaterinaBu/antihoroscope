@@ -1,30 +1,32 @@
-.prediction-content {
-  padding-top: 8px;
+.prediction-header {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.6;
+  letter-spacing: 0.5px;
 }
 
-/* Текст предсказания */
+/* Основной текст */
 .prediction-text {
   font-size: 22px;
   font-weight: 600;
   line-height: 1.6;
   text-align: center;
+  margin: 28px 0 36px 0;
 
-  margin-bottom: 32px;
-
-  /* 🔥 правильная переменная */
-  color: var(--vkui--color_background_accent);
+  /* Нейтральный цвет */
+  color: inherit;
 
   animation: fadeUp 0.4s ease;
 }
 
-/* Контейнер кнопок */
+/* Кнопки */
 .prediction-buttons {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-/* Плавное появление */
+/* Анимация */
 @keyframes fadeUp {
   from {
     opacity: 0;
