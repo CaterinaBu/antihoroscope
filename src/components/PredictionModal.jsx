@@ -1,4 +1,8 @@
-import { ModalRoot, ModalCard, Button } from "@vkontakte/vkui";
+import {
+  ModalRoot,
+  ModalCard,
+  Button
+} from "@vkontakte/vkui";
 
 export default function PredictionModal({
   activeModal,
@@ -7,45 +11,45 @@ export default function PredictionModal({
   onAgain
 }) {
   return (
-    <ModalRoot activeModal={activeModal} onClose={onClose}>
+    <ModalRoot activeModal={activeModal}>
       <ModalCard
         id="message"
         onClose={onClose}
         header="Ваше предсказание"
-        actions={[
-          <Button
-            key="again"
-            mode="primary"
-            stretched
-            onClick={onAgain}
-          >
-            Ещё предсказание
-          </Button>,
-
-          <Button
-            key="share"
-            mode="secondary"
-            stretched
-            onClick={() =>
-              navigator.share
-                ? navigator.share({ text: message })
-                : alert("Функция шаринга недоступна")
-            }
-          >
-            Поделиться
-          </Button>,
-
-          <Button
-            key="close"
-            mode="tertiary"
-            stretched
-            onClick={onClose}
-          >
-            Закрыть
-          </Button>
-        ]}
       >
-        {message}
+        <div style={{ marginBottom: 20 }}>
+          {message}
+        </div>
+
+        <Button
+          stretched
+          mode="primary"
+          style={{ marginBottom: 10 }}
+          onClick={onAgain}
+        >
+          Ещё предсказание
+        </Button>
+
+        <Button
+          stretched
+          mode="secondary"
+          style={{ marginBottom: 10 }}
+          onClick={() =>
+            navigator.share?.({
+              text: message
+            })
+          }
+        >
+          Поделиться
+        </Button>
+
+        <Button
+          stretched
+          mode="tertiary"
+          onClick={onClose}
+        >
+          Закрыть
+        </Button>
       </ModalCard>
     </ModalRoot>
   );
