@@ -48,6 +48,13 @@ export default function App() {
   generateAdult
 } = usePredictions(available, decreaseGeneration);
 
+  const handleAgain = () => {
+  if (activePanel === "home") generateHome();
+  if (activePanel === "zodiac") generateZodiac();
+  if (activePanel === "adult") generateAdult();
+};
+
+
   return (
     <ConfigProvider
   appearance={theme}
@@ -90,6 +97,7 @@ export default function App() {
           activeModal={activeModal}
           message={currentMessage}
           onClose={closeModal}
+          onAgain={handleAgain}
         />
 
         {/* Панели */}
