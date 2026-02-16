@@ -1,4 +1,4 @@
-import { ModalCard, Button } from "@vkontakte/vkui";
+import { ModalCard, Button, Div } from "@vkontakte/vkui";
 import "./PredictionModal.css";
 
 export default function PredictionModal({
@@ -11,41 +11,37 @@ export default function PredictionModal({
     <ModalCard
       id={id}
       onClose={onClose}
-      header={<span className="prediction-header">Ваше предсказание</span>}
+      header="Ваше предсказание"
     >
-      <div className="prediction-text">
-        {message}
-      </div>
+      <Div className="prediction-content">
+        <div className="prediction-text">
+          {message}
+        </div>
 
-      <Button
-        stretched
-        mode="primary"
-        className="prediction-button"
-        onClick={onAgain}
-      >
-        ✨ Ещё предсказание
-      </Button>
+        <div className="prediction-buttons">
+          <Button stretched mode="primary" onClick={onAgain}>
+            Ещё предсказание
+          </Button>
 
-      <Button
-        stretched
-        mode="secondary"
-        className="prediction-button"
-        onClick={() =>
-          navigator.share?.({
-            text: message
-          })
-        }
-      >
-        🔮 Поделиться
-      </Button>
+          <Button
+            stretched
+            mode="secondary"
+            onClick={() =>
+              navigator.share?.({ text: message })
+            }
+          >
+            Поделиться
+          </Button>
 
-      <Button
-        stretched
-        mode="tertiary"
-        onClick={onClose}
-      >
-        Закрыть
-      </Button>
+          <Button
+            stretched
+            mode="tertiary"
+            onClick={onClose}
+          >
+            Закрыть
+          </Button>
+        </div>
+      </Div>
     </ModalCard>
   );
 }
