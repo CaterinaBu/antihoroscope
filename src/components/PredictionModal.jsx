@@ -1,4 +1,5 @@
 import { ModalCard, Button } from "@vkontakte/vkui";
+import "./PredictionModal.css";
 
 export default function PredictionModal({
   id,
@@ -10,61 +11,43 @@ export default function PredictionModal({
     <ModalCard
       id={id}
       onClose={onClose}
-      header={
-        <div style={{ 
-          fontSize: 16, 
-          fontWeight: 500 
-        }}>
-          Ваше предсказание
-        </div>
-      }
+      className="prediction-modal"
     >
-      {/* Текст предсказания */}
-      <div
-        style={{
-          fontSize: 20,
-          lineHeight: "28px",
-          marginTop: 12,
-          marginBottom: 28,
-          textAlign: "center"
-        }}
-      >
+      <div className="prediction-header">
+        Ваше предсказание
+      </div>
+
+      <div className="prediction-text">
         {message}
       </div>
 
-      {/* Кнопки */}
-      <Button
-        stretched
-        size="l"
-        mode="primary"
-        style={{ marginBottom: 12 }}
-        onClick={onAgain}
-      >
-        Ещё предсказание
-      </Button>
+      <div className="prediction-buttons">
+        <Button
+          stretched
+          mode="primary"
+          onClick={onAgain}
+        >
+          Ещё предсказание
+        </Button>
 
-      <Button
-        stretched
-        size="l"
-        mode="secondary"
-        style={{ marginBottom: 12 }}
-        onClick={() =>
-          navigator.share?.({
-            text: message
-          })
-        }
-      >
-        Поделиться
-      </Button>
+        <Button
+          stretched
+          mode="secondary"
+          onClick={() =>
+            navigator.share?.({ text: message })
+          }
+        >
+          Поделиться
+        </Button>
 
-      <Button
-        stretched
-        size="l"
-        mode="tertiary"
-        onClick={onClose}
-      >
-        Закрыть
-      </Button>
+        <Button
+          stretched
+          mode="tertiary"
+          onClick={onClose}
+        >
+          Закрыть
+        </Button>
+      </div>
     </ModalCard>
   );
 }
