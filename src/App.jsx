@@ -93,6 +93,14 @@ const handleBuy = async (amount, price) => {
       addGeneration();
     }
 
+    // 🔥 показываем анимацию
+setPurchaseSuccess(true);
+
+setTimeout(() => {
+  setPurchaseSuccess(false);
+  setActivePanel("home");
+}, 2000);
+
     setActivePanel("home");
 
   } catch (error) {
@@ -100,6 +108,7 @@ const handleBuy = async (amount, price) => {
   }
 };
 
+const [purchaseSuccess, setPurchaseSuccess] = useState(false);
 
   
   return (
@@ -128,6 +137,13 @@ const handleBuy = async (amount, price) => {
             onMenuClick={() => setMenuOpened(true)}
             available={available}
           />
+
+          {purchaseSuccess && (
+  <div className="purchase-toast">
+    🎉 Покупка успешна!
+  </div>
+)}
+
 
           {menuOpened && (
             <ActionSheet onClose={() => setMenuOpened(false)}>
