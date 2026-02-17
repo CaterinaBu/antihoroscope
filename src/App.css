@@ -104,3 +104,30 @@ body.purple .zodiac-card.active {
     transform: translateY(0);
   }
 }
+
+
+.purchase-toast {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 24px;
+  border-radius: 14px;
+  background: var(--vkui--color_background_accent);
+  color: white;
+  font-weight: 500;
+  z-index: 1000;
+  animation: fadeSlide 0.4s ease forwards;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes fadeSlide {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
