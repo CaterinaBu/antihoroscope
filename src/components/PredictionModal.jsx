@@ -1,4 +1,5 @@
 import { ModalCard, Button, Div } from "@vkontakte/vkui";
+import { showRewardedAd } from "../utils/ads";
 import "./PredictionModal.css";
 
 export default function PredictionModal({
@@ -32,10 +33,16 @@ export default function PredictionModal({
   stretched
   mode="primary"
   className="ad-button"
-  onClick={onAd}
+  onClick={() =>
+    showRewardedAd(() => {
+      onReward?.();
+      onClose();
+    })
+  }
 >
-                Смотреть рекламу
-              </Button>
+  Смотреть рекламу
+</Button>
+
 
               <Button stretched mode="secondary" onClick={onShop}>
                 Перейти в магазин
