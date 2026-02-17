@@ -72,13 +72,34 @@ const handleShowAd = async () => {
   }
 };
 
-  const handleBuy = (amount) => {
-  for (let i = 0; i < amount; i++) {
-    addGeneration();
-  }
+  const APP_ID = YOUR_APP_ID; // ← ВСТАВЬ СВОЙ ID
 
-  setActivePanel("home");
+const handleBuy = async (amount, price) => {
+  try {
+    const user = await bridge.send("VKWebAppGetUserInfo");
+
+    await bridge.send("VKWebAppOpenPayForm", {
+      app_id: APP_ID,
+      action: "pay-to-service",
+      params: {
+        amount: price,
+        description: `${amount} предсказаний`,
+        user_id: user.id
+      }
+    });
+
+    // если пользователь оплатил
+    for (let i = 0; i < amount; i++) {
+      addGeneration();
+    }
+
+    setActivePanel("home");
+
+  } catch (error) {
+    console.log("Оплата отменена или ошибка:", error);
+  }
 };
+
 
   
   return (
@@ -120,8 +141,8 @@ const handleShowAd = async () => {
                 18+
               </ActionSheetItem>
               <ActionSheetItem onClick={() => setActivePanel("shop")}>
-  Магазин
-</ActionSheetItem>
+                Магазин
+              </ActionSheetItem>
               <ActionSheetItem onClick={() => setActivePanel("theme")}>
                 Тема
               </ActionSheetItem>
