@@ -9,26 +9,9 @@ export default function ShopPanel({ id, onBuy }) {
             Магазин
           </Title>
 
-          {/* 5 за 1 голос */}
-          <PackageRow
-            amount={5}
-            price={1}
-            onBuy={onBuy}
-          />
-
-          {/* 20 за 3 голоса */}
-          <PackageRow
-            amount={20}
-            price={3}
-            onBuy={onBuy}
-          />
-
-          {/* 50 за 5 голосов */}
-          <PackageRow
-            amount={50}
-            price={5}
-            onBuy={onBuy}
-          />
+          <PackageRow amount={5} price={1} onBuy={onBuy} />
+          <PackageRow amount={20} price={3} onBuy={onBuy} />
+          <PackageRow amount={50} price={5} onBuy={onBuy} />
         </Div>
       </Group>
     </Panel>
@@ -38,21 +21,25 @@ export default function ShopPanel({ id, onBuy }) {
 function PackageRow({ amount, price, onBuy }) {
   return (
     <Div style={rowStyle}>
-      <div style={leftBlock}>
-        <Title level="2" weight="2">
+      
+      {/* Голоса слева */}
+      <div style={voiceBlock}>
+        <Text weight="2" style={{ opacity: 0.8 }}>
+          {price} голос{price > 1 ? "а" : ""}
+        </Text>
+      </div>
+
+      {/* Количество — крупно */}
+      <div style={amountBlock}>
+        <div style={amountNumber}>
           {amount}
-        </Title>
+        </div>
         <Text style={{ opacity: 0.7 }}>
           предсказаний
         </Text>
       </div>
 
-      <div style={priceBlock}>
-        <Text weight="2">
-          {price} голос{price > 1 ? "а" : ""}
-        </Text>
-      </div>
-
+      {/* Кнопка */}
       <Button
         size="m"
         mode="primary"
@@ -75,12 +62,17 @@ const rowStyle = {
   gap: 16
 };
 
-const leftBlock = {
-  display: "flex",
-  flexDirection: "column"
+const voiceBlock = {
+  minWidth: 90
 };
 
-const priceBlock = {
+const amountBlock = {
   flex: 1,
   textAlign: "center"
+};
+
+const amountNumber = {
+  fontSize: 28,
+  fontWeight: 700,
+  lineHeight: 1
 };
