@@ -79,17 +79,21 @@ const handleShowAd = async () => {
             
           <ModalRoot activeModal={activeModal}>
             <PredictionModal
-  id="message"
-  message={currentMessage}
-  onClose={closeModal}
-  onAgain={handleAgain}
-  noGenerations={noGenerations}
-  onAd={handleShowAd}
-  onShop={() => {
-    setActivePanel("shop");
-    closeModal();
-  }}
-/>
+              id="message"
+              message={currentMessage}
+              onClose={closeModal}
+              onAgain={handleAgain}
+              noGenerations={available <= 0}
+              onAd={() => {
+                console.log("Показ рекламы");
+                addGeneration();
+                closeModal();
+                }}
+              onShop={() => {
+                switchPanel("shop");
+                closeModal();
+                }}
+            />
 
           </ModalRoot>
 
