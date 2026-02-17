@@ -29,8 +29,11 @@ export default function App() {
 
   const { theme, accent } = useTheme();
 
-  const { available, decreaseGeneration } =
-    useFreeGeneration();
+  const {
+  available,
+  decreaseGeneration,
+  addGeneration
+} = useFreeGeneration();
 
   const {
   activeModal,
@@ -67,16 +70,15 @@ const handleShowAd = async () => {
     console.log("Ошибка рекламы:", error);
   }
 };
+
+ const noGenerations = available <= 0;
   
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
         <AppRoot>
 
-          {/* 🔥 МОДАЛКА ДОЛЖНА БЫТЬ ЗДЕСЬ */}
-
-          const noGenerations = available <= 0;
-            
+          {/* 🔥 МОДАЛКА ДОЛЖНА БЫТЬ ЗДЕСЬ */}    
           <ModalRoot activeModal={activeModal}>
             <PredictionModal
               id="message"
