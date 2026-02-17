@@ -9,36 +9,46 @@ export default function ShopPanel({ id, onBuy }) {
             Магазин
           </Title>
 
-          <Text style={{ marginBottom: 20 }}>
+          <Text style={{ marginBottom: 24 }}>
             Купите дополнительные предсказания ✨
           </Text>
 
-          <Div
-            style={{
-              padding: 20,
-              borderRadius: 16,
-              background: "var(--vkui--color_background_secondary)",
-              marginBottom: 20
-            }}
-          >
-            <Title level="2" weight="2" style={{ marginBottom: 8 }}>
-              +10 предсказаний
-            </Title>
-
-            <Text style={{ marginBottom: 16 }}>
-              49 ₽
-            </Text>
-
-            <Button
-              stretched
-              mode="primary"
-              onClick={() => onBuy(10)}
-            >
+          {/* 5 за 1 голос */}
+          <Div style={cardStyle}>
+            <Title level="2" weight="2">5 генераций</Title>
+            <Text style={{ marginBottom: 16 }}>1 голос</Text>
+            <Button stretched mode="primary" onClick={() => onBuy(5, 1)}>
               Купить
             </Button>
           </Div>
+
+          {/* 20 за 3 голоса */}
+          <Div style={cardStyle}>
+            <Title level="2" weight="2">20 генераций</Title>
+            <Text style={{ marginBottom: 16 }}>3 голоса</Text>
+            <Button stretched mode="primary" onClick={() => onBuy(20, 3)}>
+              Купить
+            </Button>
+          </Div>
+
+          {/* 50 за 5 голосов */}
+          <Div style={cardStyle}>
+            <Title level="2" weight="2">50 генераций</Title>
+            <Text style={{ marginBottom: 16 }}>5 голосов</Text>
+            <Button stretched mode="primary" onClick={() => onBuy(50, 5)}>
+              Купить
+            </Button>
+          </Div>
+
         </Div>
       </Group>
     </Panel>
   );
 }
+
+const cardStyle = {
+  padding: 20,
+  borderRadius: 16,
+  background: "var(--vkui--color_background_secondary)",
+  marginBottom: 20
+};
