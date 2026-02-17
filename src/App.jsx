@@ -68,8 +68,6 @@ const handleShowAd = async () => {
     console.log("Ошибка рекламы:", error);
   }
 };
-
- const noGenerations = available <= 0;
   
   return (
     <ConfigProvider appearance={theme} accent={accent}>
@@ -84,13 +82,9 @@ const handleShowAd = async () => {
               onClose={closeModal}
               onAgain={handleAgain}
               noGenerations={available <= 0}
-              onAd={() => {
-                console.log("Показ рекламы");
-                addGeneration();
-                closeModal();
-                }}
+              onAd={handleShowAd}
               onShop={() => {
-                switchPanel("shop");
+                setActivePanel("shop");
                 closeModal();
                 }}
             />
