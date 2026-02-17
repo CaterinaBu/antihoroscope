@@ -1,5 +1,5 @@
 import { ModalCard, Button, Div } from "@vkontakte/vkui";
-import { showRewardedAd } from "../utils/ads";
+import bridge from "@vkontakte/vk-bridge";
 import "./PredictionModal.css";
 
 export default function PredictionModal({
@@ -11,6 +11,20 @@ export default function PredictionModal({
   onAd,
   onShop
 }) {
+  const handleShare = async () => {
+    try {
+      await bridge.send("VKWebAppShowWallPostBox", {
+        message:
+          "🔮 Смотрите, что мне предсказал Антигороскоп!\n\n" +
+          message +
+          "\n\nПопробуйте и вы 👉 https://vk.com/appXXXXXXX",
+        attachments: "photo-XXXX_YYYY" // ← сюда вставишь ID своей картинки
+      });
+    } catch (error) {
+      console.log("Ошибка публикации:", error);
+    }
+  };
+
   return (
     <ModalCard
       id={id}
@@ -22,7 +36,11 @@ export default function PredictionModal({
       }
     >
       <Div className="prediction-content">
-        <div className={`prediction-text ${noGenerations ? "prediction-empty" : ""}`}>
+        <div
+          className={`prediction-text ${
+            noGenerations ? "prediction-empty" : ""
+          }`}
+        >
           {message}
         </div>
 
@@ -30,19 +48,13 @@ export default function PredictionModal({
           {noGenerations ? (
             <>
               <Button
-  stretched
-  mode="primary"
-  className="ad-button"
-  onClick={() =>
-    showRewardedAd(() => {
-      onReward?.();
-      onClose();
-    })
-  }
->
-  Смотреть рекламу
-</Button>
-
+                stretched
+                mode="primary"
+                className="ad-button"
+                onClick={onAd}
+              >
+                Смотреть рекламу
+              </Button>
 
               <Button stretched mode="secondary" onClick={onShop}>
                 Перейти в магазин
@@ -58,13 +70,7 @@ export default function PredictionModal({
                 Ещё предсказание
               </Button>
 
-              <Button
-                stretched
-                mode="secondary"
-                onClick={() =>
-                  navigator.share?.({ text: message })
-                }
-              >
+              <Button stretched mode="secondary" onClick={handleShare}>
                 Поделиться
               </Button>
 
