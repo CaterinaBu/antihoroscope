@@ -52,8 +52,6 @@ export default function App() {
     if (activePanel === "adult") generateAdult();
   };
 
-  const { addGeneration } = useFreeGeneration();
-
 const handleShowAd = async () => {
   try {
     const result = await bridge.send("VKWebAppShowNativeAds", {
