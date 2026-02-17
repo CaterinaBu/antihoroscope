@@ -9,6 +9,7 @@ import {
   ModalRoot
 } from "@vkontakte/vkui";
 
+import bridge from "@vkontakte/vk-bridge";
 import AppHeader from "./components/AppHeader";
 import PredictionModal from "./components/PredictionModal";
 
@@ -48,12 +49,34 @@ export default function App() {
     if (activePanel === "adult") generateAdult();
   };
 
+  const { addGeneration } = useFreeGeneration();
+
+const handleShowAd = async () => {
+  try {
+    const result = await bridge.send("VKWebAppShowNativeAds", {
+      ad_format: "reward"
+    });
+
+    if (result.result) {
+      // пользователь досмотрел рекламу
+      addGeneration();   // ← ВОТ ЗДЕСЬ начисляем
+      closeModal();
+    }
+
+  } catch (error) {
+    console.log("Ошибка рекламы:", error);
+  }
+};
+  
   return (
     <ConfigProvider appearance={theme} accent={accent}>
       <AdaptivityProvider>
         <AppRoot>
 
           {/* 🔥 МОДАЛКА ДОЛЖНА БЫТЬ ЗДЕСЬ */}
+
+          const noGenerations = available <= 0;
+            
           <ModalRoot activeModal={activeModal}>
             <PredictionModal
   id="message"
@@ -61,10 +84,7 @@ export default function App() {
   onClose={closeModal}
   onAgain={handleAgain}
   noGenerations={noGenerations}
-  onAd={() => {
-    console.log("Показ рекламы");
-    closeModal();
-  }}
+  onAd={handleShowAd}
   onShop={() => {
     setActivePanel("shop");
     closeModal();
