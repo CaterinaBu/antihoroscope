@@ -72,7 +72,7 @@ const handleShowAd = async () => {
   }
 };
 
-  const APP_ID = YOUR_APP_ID; // ← ВСТАВЬ СВОЙ ID
+  const APP_ID = 54305603; // ← ВСТАВЬ СВОЙ ID
 
 const handleBuy = async (amount, price) => {
   try {
