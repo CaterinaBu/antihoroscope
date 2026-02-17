@@ -18,6 +18,8 @@ import ZodiacPanel from "./panels/ZodiacPanel";
 import AdultPanel from "./panels/AdultPanel";
 import ThemePanel from "./panels/ThemePanel";
 import AboutPanel from "./panels/AboutPanel";
+import ShopPanel from "./panels/ShopPanel";
+
 
 import { useTheme } from "./context/ThemeContext";
 import { useFreeGeneration } from "./hooks/useFreeGeneration";
@@ -69,6 +71,15 @@ const handleShowAd = async () => {
     console.log("Ошибка рекламы:", error);
   }
 };
+
+  const handleBuy = (amount) => {
+  for (let i = 0; i < amount; i++) {
+    addGeneration();
+  }
+
+  setActivePanel("home");
+};
+
   
   return (
     <ConfigProvider appearance={theme} accent={accent}>
@@ -108,6 +119,9 @@ const handleShowAd = async () => {
               <ActionSheetItem onClick={() => setActivePanel("adult")}>
                 18+
               </ActionSheetItem>
+              <ActionSheetItem onClick={() => setActivePanel("shop")}>
+  Магазин
+</ActionSheetItem>
               <ActionSheetItem onClick={() => setActivePanel("theme")}>
                 Тема
               </ActionSheetItem>
@@ -121,6 +135,7 @@ const handleShowAd = async () => {
             <HomePanel id="home" generate={generateHome} available={available} />
             <ZodiacPanel id="zodiac" generate={generateZodiac} available={available} />
             <AdultPanel id="adult" generate={generateAdult} available={available} />
+            <ShopPanel id="shop" onBuy={handleBuy} />
             <ThemePanel id="theme" />
             <AboutPanel id="about" />
           </View>
