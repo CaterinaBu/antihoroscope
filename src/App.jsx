@@ -40,6 +40,7 @@ export default function App() {
   currentMessage,
   closeModal,
   noGenerations,
+    isAdMode,
   generateHome,
   generateZodiac,
   generateAdult
@@ -81,7 +82,7 @@ const handleShowAd = async () => {
               message={currentMessage}
               onClose={closeModal}
               onAgain={handleAgain}
-              noGenerations={available <= 0}
+              noGenerations={isAdMode}
               onAd={handleShowAd}
               onShop={() => {
                 setActivePanel("shop");
