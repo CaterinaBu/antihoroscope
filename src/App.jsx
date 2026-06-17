@@ -29,6 +29,8 @@ export default function App() {
   const [activePanel, setActivePanel] = useState("home");
   const [menuOpened, setMenuOpened] = useState(false);
 
+  const APP_ID = 54305603;
+
   const { theme, accent } = useTheme();
 
   const {
