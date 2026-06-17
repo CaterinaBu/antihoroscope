@@ -34,7 +34,11 @@ export default function App() {
   const {
   available,
   decreaseGeneration,
-  addGeneration
+  addGeneration,
+  addGenerations,
+  claimDailyFree,
+  canClaimFree,
+  timeLeft
 } = useFreeGeneration();
 
   const {
