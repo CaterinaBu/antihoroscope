@@ -12,18 +12,18 @@ export default function PredictionModal({
   onShop
 }) {
   const handleShare = async () => {
-    try {
-      await bridge.send("VKWebAppShowWallPostBox", {
-        message:
-          "🔮 Смотрите, что мне предсказал Антигороскоп!\n\n" +
-          message +
-          "\n\nПопробуйте и вы 👉 https://vk.com/appXXXXXXX",
-        attachments: "photo-XXXX_YYYY" // ← сюда вставишь ID своей картинки
-      });
-    } catch (error) {
-      console.log("Ошибка публикации:", error);
-    }
-  };
+  try {
+    await bridge.send("VKWebAppShowWallPostBox", {
+      message:
+        "🔮 Смотрите, что мне предсказал Антигороскоп!\n\n" +
+        message +
+        "\n\nПопробуйте и вы 👇",
+      attachments: "https://vk.com/app54305603"
+    });
+  } catch (error) {
+    console.log("Ошибка публикации:", error);
+  }
+};
 
   return (
     <ModalCard
