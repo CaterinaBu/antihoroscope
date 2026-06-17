@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 const INITIAL_GENERATIONS = 5;
-const DAY_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const AVAILABLE_KEY = "antihoroscope_available";
 const NEXT_FREE_KEY = "antihoroscope_next_free_at";
