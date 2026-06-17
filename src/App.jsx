@@ -136,7 +136,10 @@ const [purchaseSuccess, setPurchaseSuccess] = useState(false);
           </ModalRoot>
 
           <AppHeader
-  onMenuClick={() => setMenuOpened(true)}
+  onMenuClick={() => {
+    closeModal();
+    setMenuOpened(true);
+  }}
   available={available}
   onFreeClick={claimDailyFree}
   canClaimFree={canClaimFree}
