@@ -75,8 +75,13 @@ body.purple .zodiac-card.active {
 
 .zodiac-card.active {
   border: 2px solid var(--vkui--color_accent);
-  box-shadow: 0 0 18px rgba(0, 0, 0, 0.15);
-  transform: translateY(-6px);
+  box-shadow: 0 0 0 3px rgba(255, 149, 0, 0.18), 0 10px 24px rgba(0, 0, 0, 0.18);
+  transform: translateY(-6px) scale(1.03);
+  font-weight: 700;
+}
+
+body.purple .zodiac-card.active {
+  box-shadow: 0 0 0 3px rgba(142, 68, 173, 0.22), 0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
 .zodiac-icon {
