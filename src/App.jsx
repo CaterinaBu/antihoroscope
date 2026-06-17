@@ -10,6 +10,7 @@ import {
 } from "@vkontakte/vkui";
 
 import bridge from "@vkontakte/vk-bridge";
+import { showRewardedAd } from "./utils/ads";
 import AppHeader from "./components/AppHeader";
 import PredictionModal from "./components/PredictionModal";
 
@@ -53,6 +54,32 @@ export default function App() {
   generateZodiac,
   generateAdult
 } = usePredictions(available, decreaseGeneration);
+
+
+  const handleBuy = async (amount, price) => {
+  try {
+    await bridge.send("VKWebAppOpenPayForm", {
+      app_id: APP_ID,
+      action: "pay-to-service",
+      params: {
+        amount: price,
+        description: `${amount} предсказаний`
+      }
+    });
+
+    addGenerations(amount);
+    setActivePanel("home");
+  } catch (error) {
+    console.log("Оплата отменена или ошибка:", error);
+  }
+};
+
+const handleShowAd = async () => {
+  await showRewardedAd(() => {
+    addGeneration();
+    closeModal();
+  });
+};
 
 
   const handleAgain = () => {
