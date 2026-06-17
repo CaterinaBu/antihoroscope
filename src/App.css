@@ -151,3 +151,38 @@ body.purple .zodiac-card.active {
     transform: translate(-50%, 0);
   }
 }
+
+.top-generation-counter {
+  position: fixed;
+  top: 18px;
+  right: 24px;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vkui--color_text_primary);
+}
+
+.free-generation-button {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  background: var(--vkui--color_background_accent);
+  color: var(--vkui--color_text_contrast);
+}
+
+.free-generation-button:disabled {
+  cursor: default;
+  opacity: 0.75;
+  background: var(--vkui--color_background_secondary);
+  color: var(--vkui--color_text_secondary);
+}
