@@ -143,6 +143,18 @@ const [purchaseSuccess, setPurchaseSuccess] = useState(false);
   timeLeft={timeLeft}
 />
 
+          <div className="top-generation-counter">
+  <span>Доступно: {available}</span>
+
+  <button
+    className="free-generation-button"
+    disabled={!canClaimFree}
+    onClick={claimDailyFree}
+  >
+    {canClaimFree ? "Бесплатно" : timeLeft}
+  </button>
+</div>
+
           {purchaseSuccess && (
   <div className="purchase-toast">
     🎉 Покупка успешна!
