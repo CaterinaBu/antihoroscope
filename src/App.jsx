@@ -93,9 +93,7 @@ const handleBuy = async (amount, price) => {
     });
 
     // если пользователь оплатил
-    for (let i = 0; i < amount; i++) {
-      addGeneration();
-    }
+    addGenerations(amount);
 
     // 🔥 показываем анимацию
 setPurchaseSuccess(true);
@@ -138,9 +136,12 @@ const [purchaseSuccess, setPurchaseSuccess] = useState(false);
           </ModalRoot>
 
           <AppHeader
-            onMenuClick={() => setMenuOpened(true)}
-            available={available}
-          />
+  onMenuClick={() => setMenuOpened(true)}
+  available={available}
+  onFreeClick={claimDailyFree}
+  canClaimFree={canClaimFree}
+  timeLeft={timeLeft}
+/>
 
           {purchaseSuccess && (
   <div className="purchase-toast">
