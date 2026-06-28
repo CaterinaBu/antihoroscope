@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AdaptivityProvider,
   AppRoot,
@@ -33,6 +33,10 @@ export default function App() {
   const [menuOpened, setMenuOpened] = useState(false);
   const [purchaseSuccess, setPurchaseSuccess] = useState(false);
 
+  useEffect(() => {
+  bridge.send("VKWebAppInit");
+}, []);
+  
   const { theme, accent } = useTheme();
 
   const {
