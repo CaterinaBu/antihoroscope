@@ -73,4 +73,33 @@ archibald-predictions/zodiac-choose-sign.txt (1 реплика)
 archibald-shop/purchase-success.txt (6 реплик)
 Реплики Арчибальда после успешной покупки. Показываются после начисления купленных предсказаний.
 
+Подборки, проверка предсказаний и статистика
+
+archibald-collections/save-memory.txt (6 реплик)
+После сохранения в подборку «На память».
+
+archibald-collections/save-someday.txt (6 реплик)
+После сохранения в подборку «При случае».
+
+archibald-collections/save-time-will-tell.txt (6 реплик)
+После сохранения в подборку «Время покажет».
+
+archibald-collections/check-hit.txt (6 реплик)
+После отметки «Сбылось» у сохранённого предсказания.
+
+archibald-collections/check-miss.txt (6 реплик)
+После отметки «Мимо» у сохранённого предсказания.
+
+archibald-collections/stats-first-hit.txt (1 реплика)
+Когда игрок впервые отмечает предсказание как сбывшееся.
+
+archibald-collections/stats-three-hits.txt (1 реплика)
+Когда игрок отмечает третье сбывшееся предсказание подряд.
+
+archibald-collections/stats-three-misses.txt (1 реплика)
+Когда игрок в третий раз подряд ставит отметку «Мимо».
+
+archibald-collections/stats-five-checks.txt (1 реплика)
+Один раз после пятой отметки «Сбылось» или «Мимо» при любом соотношении попаданий и промахов.
+
 При добавлении или переименовании текстового файла обновите указатель.
