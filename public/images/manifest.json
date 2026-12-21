@@ -1,0 +1,224 @@
+{
+  "project": "Антигороскоп / Салон Коровина",
+  "date": "2026-12-22",
+  "artwork": "approved",
+  "export": "prepared for layout review; not integrated or tested in VK",
+  "display": {
+    "desktop": "use whole frame; when cover is needed start with object-position: 50% 0%; verify final screen",
+    "mobile": "width:100%; height:auto; preserve individual aspect ratios; no forced 16:7 crop",
+    "father": "same source on both devices, right on desktop and above biography on mobile, not mirrored",
+    "fade": "CSS only; keep face and props clear"
+  },
+  "assets": {
+    "G01": {
+      "scene": "library",
+      "title": "Библиотека",
+      "desktop": {
+        "file": "library-desktop.webp",
+        "width": 960,
+        "height": 1440,
+        "bytes": 244776,
+        "limitBytes": 250000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        "sha256": "c75e75d8a72ece07c2be7236092693846365d8bcb17c75f72f5a177289e59ea7"
+      },
+      "mobile": {
+        "file": "library-mobile.webp",
+        "width": 960,
+        "height": 540,
+        "bytes": 117886,
+        "limitBytes": 120000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 12,
+          "width": 1024,
+          "height": 576
+        },
+        "sha256": "be6f4185143d02db97b248419be225f5161cb40905604813a237bb6e020fca6f"
+      }
+    },
+    "G02": {
+      "scene": "reception",
+      "title": "Светский приём",
+      "desktop": {
+        "file": "reception-desktop.webp",
+        "width": 960,
+        "height": 1440,
+        "bytes": 249192,
+        "limitBytes": 250000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        "sha256": "28affd01b3d16660444e52061186364ceae64cda7a22318f94831a3bbfc9e697"
+      },
+      "mobile": {
+        "file": "reception-mobile.webp",
+        "width": 960,
+        "height": 630,
+        "bytes": 114386,
+        "limitBytes": 120000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 12,
+          "width": 1024,
+          "height": 672
+        },
+        "sha256": "623c00e93e7d128413a11286d95e4c9332916128c3ba8b4768283c9eec50d242"
+      }
+    },
+    "G03": {
+      "scene": "garden",
+      "title": "Цветущая беседка",
+      "desktop": {
+        "file": "garden-desktop.webp",
+        "width": 960,
+        "height": 1440,
+        "bytes": 248916,
+        "limitBytes": 250000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        "sha256": "d370b702a4b0898b0a7d92f94df744ecf0d96f0e0c5e6f133e15e81ee758c62a"
+      },
+      "mobile": {
+        "file": "garden-mobile.webp",
+        "width": 960,
+        "height": 420,
+        "bytes": 118746,
+        "limitBytes": 120000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 142,
+          "width": 1024,
+          "height": 448
+        },
+        "sha256": "a5cb556a8b9de46b1a269e1df5e93fe0d5f1a0dcf34df989aaf19354d267eac2"
+      }
+    },
+    "G04": {
+      "scene": "armchair",
+      "title": "В кресле",
+      "desktop": {
+        "file": "armchair-desktop.webp",
+        "width": 960,
+        "height": 1440,
+        "bytes": 248794,
+        "limitBytes": 250000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        "sha256": "50a9038fad7554d2f72ae8cb288422d85c63b7a94f137d45801e2a5ea047fb6f"
+      },
+      "mobile": {
+        "file": "armchair-mobile.webp",
+        "width": 960,
+        "height": 420,
+        "bytes": 114334,
+        "limitBytes": 120000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 110,
+          "width": 1024,
+          "height": 448
+        },
+        "sha256": "c9d1c39069d995c48f6d95a7b37a68d606b940bcb698f2a48f45e3dce26c11ce"
+      }
+    },
+    "G05": {
+      "scene": "desk",
+      "title": "Письменный стол",
+      "desktop": {
+        "file": "desk-desktop.webp",
+        "width": 960,
+        "height": 1440,
+        "bytes": 245434,
+        "limitBytes": 250000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        "sha256": "8fb122fe56e9b5844725d8d8d57d56fb1c9c08fb556ce729dce43dde80ef08de"
+      },
+      "mobile": {
+        "file": "desk-mobile.webp",
+        "width": 960,
+        "height": 840,
+        "bytes": 118210,
+        "limitBytes": 120000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 74,
+          "width": 1024,
+          "height": 896
+        },
+        "sha256": "0a07be8817b43ceeea9890d104dcde413ff8dcf896b2e8f4f5fcfe035a8508e6"
+      }
+    },
+    "G16": {
+      "scene": "card-duel",
+      "title": "Карточный поединок",
+      "desktop": {
+        "file": "card-duel-desktop.webp",
+        "width": 960,
+        "height": 1440,
+        "bytes": 243994,
+        "limitBytes": 250000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        "sha256": "1d2f4da5ea45c7bf527e60cb9cd676034f8795f0eacc059fd8d8aa21bffe2992"
+      },
+      "mobile": {
+        "file": "card-duel-mobile.webp",
+        "width": 960,
+        "height": 630,
+        "bytes": 116172,
+        "limitBytes": 120000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 42,
+          "width": 1024,
+          "height": 672
+        },
+        "sha256": "f0a77c6e437fb7a79a554573f24a5e4695665e1271a3024b0d9a3dbddf3316c4"
+      }
+    },
+    "G06": {
+      "scene": "father",
+      "title": "Отец Арчибальда",
+      "shared": {
+        "file": "father.webp",
+        "width": 800,
+        "height": 800,
+        "bytes": 81980,
+        "limitBytes": 100000,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1254,
+          "height": 1254
+        },
+        "sha256": "4f15af270897ea3ba09e2b7b39bbf93fb6629818b3ce631e331680219b197ab8"
+      }
+    }
+  }
+}
