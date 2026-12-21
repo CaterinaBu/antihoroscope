@@ -1,0 +1,35 @@
+/* Original visual assets for the Antihoroscope UI. For success/error cards, display a separate text/mark as well as the outline. */
+.ak-flower { width: clamp(64px, 20vw, 100px); height: auto; display: block; overflow: visible; }
+.ak-flower [data-petal] { transition: fill 240ms ease; }
+.ak-card { position: relative; background: none; padding: 0; border: 0; border-radius: 7px; cursor: pointer; }
+.ak-card > svg, .ak-card > img { display: block; width: 100%; height: auto; aspect-ratio: 2/3; }
+.ak-card[data-state="selected"] { outline: 2px solid #58345E; outline-offset: 2px; }
+.ak-card[data-state="correct"] { outline: 2px solid #486C52; outline-offset: 2px; }
+.ak-card[data-state="incorrect"] { outline: 2px solid #A23843; outline-offset: 2px; }
+.ak-card:focus-visible, .ak-key:focus-visible, .ak-zodiac:focus-visible { outline: 2px solid #58345E; outline-offset: 3px; }
+.ak-key { border: 1px solid #BBA78F; background: #FFF9F1; color: #302633; border-radius: 4px; min-height: 44px; min-width: 0; font: 600 14px/1.2 "Open Sans", sans-serif; }
+.ak-key[data-state="found"] { background: #E1D1E5; color: #58345E; }
+.ak-key[data-state="wrong"] { background: #F2DAD9; color: #8F303B; text-decoration: line-through; }
+.ak-error-marks { display: flex; align-items: center; gap: 5px; }
+.ak-error-mark { display: grid; place-items: center; box-sizing: border-box; width: 14px; height: 14px; border: 1px solid #BBA78F; border-radius: 50%; background: #FFF9F1; }
+.ak-error-mark[data-used="true"] { color: #A23843; border-color: #A23843; background: #F2DAD9; }
+.ak-error-mark[data-used="true"]::before { content: "×"; font: 700 12px/1 "Open Sans",sans-serif; }
+.ak-zodiac { background:#FFF9F1; border:1px solid #BBA78F; border-radius:6px; color:#58345E; }
+.ak-zodiac[aria-pressed="true"] { background:#E1D1E5; border-color:#58345E; }
+.ak-icon { display:inline-block; width:24px; height:24px; vertical-align:middle; color:currentColor; }
+@media (prefers-reduced-motion: reduce) { .ak-flower [data-petal] { transition: none; } }
+/* Long words use the upper end of the approved flower size range. */
+.ak-flower[data-long="true"] { width: 100px; max-width: 100%; }
+.ak-collection-progress, .ak-round-panel { border: 1px solid #BBA78F; background: #FFF9F1; border-radius: 6px; padding: 8px 12px; }
+.ak-collection-progress { display: flex; align-items: center; gap: 8px; color: #58345E; }
+.ak-collection-progress progress { flex: 1; min-width: 30px; height: 6px; accent-color:#58345E; }
+.ak-round-panel { display: grid; justify-items: center; gap: 4px; }
+.ak-status[data-state="correct"] { color:#486C52; background:#E3EBDF; border-color:#486C52; }
+.ak-status[data-state="incorrect"] { color:#8F303B; background:#F2DAD9; border-color:#A23843; }
+.ak-status { border:1px solid #BBA78F; border-radius:6px; padding:8px 12px; }
+.ak-toggle { display:inline-flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+.ak-toggle input, .ak-range { accent-color:#58345E; }
+.ak-range { width:100%; min-height:44px; }
+.ak-loading { animation:ak-spin 800ms linear infinite; }
+@keyframes ak-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .ak-loading { animation:none; } }

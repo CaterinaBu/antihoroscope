@@ -1,0 +1,200 @@
+{
+  "project": "Антигороскоп / Салон Коровина",
+  "status": "Утверждено 22.12.2026; ресурсы не интегрированы в интерфейс",
+  "flower": {
+    "supportedTested": [
+      3,
+      19
+    ],
+    "source": "game-graphics.mjs:flowerSVG(total,opened)",
+    "errorsSeparate": true
+  },
+  "cards": {
+    "ranks": [
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "В",
+      "Д",
+      "К",
+      "Т"
+    ],
+    "suits": [
+      "spades",
+      "hearts",
+      "clubs",
+      "diamonds"
+    ],
+    "face": "game-graphics.mjs:cardFaceSVG(rank,suit)",
+    "back": "card-back.svg"
+  },
+  "zodiac": [
+    {
+      "id": "zodiac-aries",
+      "label": "Овен"
+    },
+    {
+      "id": "zodiac-taurus",
+      "label": "Телец"
+    },
+    {
+      "id": "zodiac-gemini",
+      "label": "Близнецы"
+    },
+    {
+      "id": "zodiac-cancer",
+      "label": "Рак"
+    },
+    {
+      "id": "zodiac-leo",
+      "label": "Лев"
+    },
+    {
+      "id": "zodiac-virgo",
+      "label": "Дева"
+    },
+    {
+      "id": "zodiac-libra",
+      "label": "Весы"
+    },
+    {
+      "id": "zodiac-scorpio",
+      "label": "Скорпион"
+    },
+    {
+      "id": "zodiac-sagittarius",
+      "label": "Стрелец"
+    },
+    {
+      "id": "zodiac-capricorn",
+      "label": "Козерог"
+    },
+    {
+      "id": "zodiac-aquarius",
+      "label": "Водолей"
+    },
+    {
+      "id": "zodiac-pisces",
+      "label": "Рыбы"
+    }
+  ],
+  "icons": [
+    {
+      "id": "icon-home",
+      "label": "Главная"
+    },
+    {
+      "id": "icon-zodiac",
+      "label": "Зодиак"
+    },
+    {
+      "id": "icon-flower",
+      "label": "Слово"
+    },
+    {
+      "id": "icon-cards",
+      "label": "Карты"
+    },
+    {
+      "id": "icon-collection",
+      "label": "Подборки"
+    },
+    {
+      "id": "icon-more",
+      "label": "Ещё"
+    },
+    {
+      "id": "icon-settings",
+      "label": "Настройки"
+    },
+    {
+      "id": "icon-star",
+      "label": "Избранное"
+    },
+    {
+      "id": "icon-bookmark",
+      "label": "Сохранить"
+    },
+    {
+      "id": "icon-share",
+      "label": "Поделиться"
+    },
+    {
+      "id": "icon-left",
+      "label": "Назад"
+    },
+    {
+      "id": "icon-right",
+      "label": "Вперёд"
+    },
+    {
+      "id": "icon-close",
+      "label": "Закрыть"
+    },
+    {
+      "id": "icon-clock",
+      "label": "Таймер"
+    },
+    {
+      "id": "icon-info",
+      "label": "Об игре"
+    },
+    {
+      "id": "icon-check",
+      "label": "Верно"
+    },
+    {
+      "id": "icon-error",
+      "label": "Ошибка"
+    },
+    {
+      "id": "icon-music",
+      "label": "Музыка"
+    },
+    {
+      "id": "icon-volume",
+      "label": "Звук"
+    },
+    {
+      "id": "icon-mute",
+      "label": "Без звука"
+    },
+    {
+      "id": "icon-bell",
+      "label": "Уведомления"
+    },
+    {
+      "id": "icon-shop",
+      "label": "Магазин"
+    },
+    {
+      "id": "icon-biography",
+      "label": "Биография"
+    },
+    {
+      "id": "icon-plus",
+      "label": "Добавить"
+    },
+    {
+      "id": "icon-chevron",
+      "label": "Раскрыть"
+    },
+    {
+      "id": "icon-spinner",
+      "label": "Загрузка"
+    }
+  ],
+  "sprite": "graphics-sprite.svg",
+  "states": "graphics.css",
+  "license": "Original project-specific paths; no external icon library or fonts embedded in vector files. UI fonts are defined in the approved visual standard.",
+  "repositoryPaths": {
+    "graphics-sprite.svg": "public/images/game/graphics-sprite.svg",
+    "card-back.svg": "public/images/game/card-back.svg",
+    "game-graphics.mjs": "src/graphics/game-graphics.mjs",
+    "graphics.css": "src/graphics/graphics.css",
+    "graphics.test.mjs": "src/graphics/graphics.test.mjs",
+    "graphics-manifest.json": "src/graphics/graphics-manifest.json"
+  }
+}
