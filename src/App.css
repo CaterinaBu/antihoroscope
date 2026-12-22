@@ -1,188 +1,142 @@
-/* ========================= */
-/*        ACCENT SYSTEM      */
-/* ========================= */
-
-body.orange .vkuiButton--mode-primary {
-  background: #ff9500 !important;
-  border-color: #ff9500 !important;
+:root{
+ --plum:#58345e;--ivory:#f3ebdf;--brass:#bba78f;--paper:#fff9f1;--ink:#302633;--muted:#71685f;--selected:#e1d1e5;
+ font-family:"Open Sans",sans-serif;color:var(--ink);background:var(--ivory);font-size:16px;font-weight:400;
+ font-synthesis:none;text-rendering:optimizeLegibility;
 }
-
-body.orange .vkuiButton--mode-primary:hover {
-  background: #e68400 !important;
+*{box-sizing:border-box}
+html,body,#root{margin:0;min-width:0;min-height:100%;width:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.56}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--plum);outline-offset:3px}
+button,a{-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Playfair Display",Georgia,serif;color:var(--plum);line-height:1.24;margin:0;font-weight:600}
+h1{font-size:clamp(24px,2.3vw,36px)}
+h2{font-size:clamp(20px,1.8vw,26px)}
+p{margin:0;line-height:1.55}
+small{display:block;font-size:12px;line-height:1.45;color:var(--muted)}
+a{color:var(--plum);overflow-wrap:anywhere}
+hr{width:100%;margin:6px 0;border:0;border-top:1px solid var(--brass)}
+.shell{width:min(100%,1440px);min-height:100dvh;margin:auto;background:var(--ivory)}
+.header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;min-height:58px;padding:8px 16px;background:var(--paper);border-bottom:1px solid var(--brass);padding-top:max(8px,env(safe-area-inset-top))}
+.brand{border:0;background:none;padding:3px 0;color:var(--plum);font-family:"Playfair Display",Georgia,serif;font-size:18px;white-space:nowrap;font-weight:600}
+.desktop-nav{display:flex;align-items:center;gap:2px;flex:1;min-width:0}
+.nav-button{border:0;background:none;color:var(--ink);padding:10px 8px;border-radius:5px;font-size:12px;white-space:nowrap;font-weight:600;min-height:38px}
+.nav-button.active{background:var(--selected);color:var(--plum)}
+.header-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
+.balance{border:1px solid var(--brass);border-radius:6px;padding:5px 9px;font-size:13px;white-space:nowrap;background:var(--ivory)}
+.icon-button{border:0;background:none;width:40px;height:40px;padding:6px;display:grid;place-items:center;color:var(--plum);flex:none;border-radius:5px}
+.salon-icon{display:inline-block;vertical-align:middle;flex:none;fill:none;color:inherit}
+.test-label{position:relative;padding:5px 16px;text-align:center;font-size:11px;color:var(--muted);background:var(--paper);border-bottom:1px solid #d6c9bb}
+.main{margin:0 auto;max-width:1280px;min-height:540px;padding:26px 24px 30px;position:relative}
+.screen{display:grid;min-width:0;min-height:500px;border:1px solid var(--brass);border-radius:6px;overflow:hidden;background:var(--ivory)}
+.has-scene .screen{grid-template-columns:minmax(0,42%) minmax(0,58%)}
+.scene{position:relative;min-height:0;align-self:stretch;overflow:hidden}
+.scene picture{height:100%;display:block}
+.scene img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 62%,var(--ivory) 100%);pointer-events:none}
+.screen-content{min-width:0;display:flex;flex-direction:column;gap:18px;padding:clamp(20px,3.5vw,48px);justify-content:flex-start;overflow-wrap:anywhere}
+.has-scene .screen-content{padding-left:16px}
+.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;min-width:0}
+.heading h1{flex:1;min-width:0}
+.heading .secondary{width:auto;flex:0 1 auto;font-size:13px}
+.daily{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.daily .secondary{background:var(--selected);border-color:var(--plum);font-size:12px;padding:8px 10px;min-height:40px;white-space:nowrap}
+.quote{font-family:"Playfair Display",Georgia,serif;font-size:clamp(27px,3vw,42px);font-weight:400;line-height:1.32;margin:clamp(20px,5vw,54px) 0 4px;letter-spacing:-.025em;overflow-wrap:break-word}
+.quote.prompt{font-size:30px}
+.signature{font-family:"Playfair Display",Georgia,serif;font-style:italic;color:var(--muted);font-size:17px;margin-bottom:16px}
+.primary,.secondary{border-radius:5px;min-height:46px;padding:10px 15px;font-size:14px;line-height:1.35;font-weight:600;text-align:center;width:100%;overflow-wrap:anywhere;transition:background .15s}
+.primary{background:var(--plum);color:#fff9f1;border:1px solid var(--plum)}
+.primary:enabled:hover{background:#6e4776}
+.secondary{background:var(--paper);color:var(--plum);border:1px solid var(--brass)}
+.secondary:enabled:hover,.text-button:enabled:hover{background:var(--selected)}
+.secondary[aria-pressed=true]{background:#d9e7d9;border-color:#486c52;color:#375640}
+.action-row{display:flex;gap:12px;align-items:center;justify-content:space-around;min-width:0}
+.action-row>*{flex:1;min-width:0}
+.text-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:0;background:none;color:var(--plum);padding:8px;border-radius:5px;font-size:14px}
+.muted{color:var(--muted)}
+.center{text-align:center}
+.zodiac-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.zodiac-grid button{min-height:70px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;font-size:12px;padding:6px 2px;overflow-wrap:anywhere}
+.game-heading{padding:6px 8px 18px}
+.game-heading .heading{align-items:center}
+.game-heading .ak-collection-progress{min-width:200px;font-size:13px}
+.card-scene .screen-content,.word-scene .screen-content{padding-top:20px;gap:12px}
+.flower-wrap{display:grid;place-items:center;margin:6px auto}
+.flower-wrap svg{max-width:100%;width:clamp(82px,18vw,120px);height:auto}
+.word-cells{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.letter-cell{min-width:23px;width:clamp(23px,2.5vw,38px);height:36px;display:grid;place-items:center;border:1px solid var(--brass);background:var(--paper);font-size:16px;font-weight:600}
+.error-count{font-size:13px;text-align:center;font-weight:600}
+.error-count .ak-error-marks{justify-content:center;margin-top:5px}
+.keyboard{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;min-width:0}
+.keyboard .ak-key{min-height:44px;padding:1px}
+.cards-row{display:flex;justify-content:center;align-items:flex-start;gap:14px}
+.cards-row>*{width:clamp(66px,9vw,110px);max-width:30%}
+.cards-row.revealed>div{width:clamp(70px,11vw,128px);max-width:40%;display:flex;flex-direction:column;gap:6px;text-align:center}
+.card-svg{display:block;max-width:100%;width:100%}
+.card-svg svg{display:block;max-width:100%;height:auto;aspect-ratio:2/3}
+.card-svg small{color:var(--plum)}
+.ak-card:disabled{opacity:1}
+.ak-card small{text-align:center;font-weight:600}
+.character-reaction{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:17px}
+.collection-list{display:grid;gap:12px}
+.saved{border:1px solid var(--brass);background:var(--paper);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:9px;text-align:left;min-width:0}
+.collection-entry{flex-direction:row;align-items:center;gap:10px;min-height:64px;color:var(--plum)}
+.collection-entry span{flex:1}
+.collection-entry:hover{background:var(--selected)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--brass);background:var(--paper);border-radius:5px;text-align:center;padding:14px 4px}
+.stats>div:not(:last-child){border-right:1px solid var(--brass)}
+.stats strong,.package strong{font-family:"Playfair Display",Georgia,serif;font-size:32px;color:var(--plum)}
+.stats>div:nth-child(2) strong{color:#486c52}
+.stats>div:nth-child(3) strong{color:#a23843}
+.packages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.package{border:1px solid var(--brass);background:var(--paper);border-radius:6px;padding:14px 9px;display:flex;flex-direction:column;gap:24px;text-align:center;min-width:0;justify-content:space-between}
+.bio{display:grid;grid-template-columns:1fr minmax(0,40%);gap:20px;align-items:start}
+.bio .heading{grid-column:1}
+.bio img{grid-column:2;grid-row:1/3;width:100%;border:1px solid var(--brass);border-radius:5px}
+.bio p{grid-column:1}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.settings-grid section{display:flex;flex-direction:column;gap:14px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.setting-row input{accent-color:var(--plum);width:22px;height:22px}
+.feedback{position:sticky;bottom:12px;z-index:4;display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--paper);border:1px solid var(--brass);border-radius:6px;padding:10px 13px;margin-top:12px;color:var(--plum);box-shadow:0 5px 14px #30263312;font-size:14px}
+.feedback .secondary{width:auto}
+.modal{border:1px solid var(--brass);border-radius:9px;background:var(--paper);color:var(--ink);width:min(420px,calc(100% - 24px));padding:18px}
+.modal::backdrop{background:#30263388}
+.modal .heading{align-items:center;margin-bottom:10px}
+.menu-item{display:flex;align-items:center;gap:8px;text-align:left;width:100%;border:0;border-bottom:1px solid #ded2c6;background:transparent;padding:14px 4px;min-height:48px}
+.menu-item .salon-icon:last-child{margin-left:auto}
+.menu-item:hover{color:var(--plum);background:var(--selected)}
+.mobile-nav{display:none}
+.entry{width:min(100% - 32px,440px);margin:15vh auto;display:flex;flex-direction:column;gap:24px}
+@media(max-width:1100px) and (min-width:768px){
+ .header{gap:5px;padding-inline:8px}.brand{font-size:15px}.nav-button{font-size:10px;padding:9px 5px}.header-actions{gap:2px}.balance{font-size:11px;padding:6px}.header .icon-button{width:32px}.main{padding:18px 12px}.heading{flex-wrap:wrap}.heading .daily{align-items:flex-start}.desktop-favorite{display:none}
 }
-
-body.purple .vkuiButton--mode-primary {
-  background: #8e44ad !important;
-  border-color: #8e44ad !important;
+@media(max-width:767px){
+ .shell{padding-bottom:calc(67px + env(safe-area-inset-bottom));min-height:100dvh}
+ .header{min-height:52px;padding-inline:10px;gap:6px}.brand{font-size:16px}.desktop-nav,.desktop-favorite{display:none}.header-actions{gap:3px}.balance{font-size:12px}
+ .main{padding:0;min-height:0}
+ .screen,.has-scene .screen{display:flex;flex-direction:column;min-height:calc(100dvh - 140px);border:0;border-radius:0}
+ .scene img{width:100%;height:auto;object-fit:contain}.scene picture{height:auto}
+ .scene::after{background:linear-gradient(0deg,var(--ivory),transparent 46%)}
+ .screen-content,.has-scene .screen-content{padding:22px 14px 26px;gap:16px}
+ .heading{gap:8px;align-items:flex-start}
+ h1{font-size:24px}
+ .heading .daily .secondary{font-size:10px;padding:8px 6px;min-height:38px}.daily small{font-size:10px}
+ .quote{font-size:clamp(24px,7.8vw,34px);margin:20px 0 8px;line-height:1.3}.quote.prompt{font-size:26px}.signature{font-size:13px;margin-bottom:12px}
+ .mobile-nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--paper);border-top:1px solid var(--brass);padding:5px 2px calc(5px + env(safe-area-inset-bottom));min-height:60px}
+ .mobile-nav .nav-button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 1px;gap:4px;font-size:9px;min-width:0}
+ .zodiac-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.zodiac-grid button{min-height:62px}
+ .game-heading{padding:20px 14px 4px}.game-heading .heading{flex-wrap:wrap}.game-heading .heading h1{flex-basis:100%}.game-heading .ak-collection-progress{width:100%}
+ .card-scene .screen,.word-scene .screen{min-height:0}.card-scene .screen-content,.word-scene .screen-content{padding-top:10px}
+ .keyboard{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.keyboard .ak-key{font-size:13px}
+ .letter-cell{width:25px;min-width:25px;height:34px}.cards-row>*{width:86px}.cards-row.revealed>div{width:86px}
+ .packages{grid-template-columns:1fr;gap:10px}.package{flex-direction:row;align-items:center;padding:12px;gap:10px;text-align:left}.package .primary{width:112px}.package strong{font-size:23px}.package>div{display:flex;align-items:center;gap:6px}
+ .bio{display:flex;flex-direction:column}.bio img{max-width:100%;align-self:center}.settings-grid{grid-template-columns:1fr}
+ .feedback{margin:8px 10px;bottom:calc(75px + env(safe-area-inset-bottom))}
+ .modal{margin:auto auto calc(72px + env(safe-area-inset-bottom));max-height:75dvh}
 }
-
-body.purple .vkuiButton--mode-primary:hover {
-  background: #7a3a99 !important;
-}
-
-body.orange .zodiac-card.active {
-  border-color: #ff9500;
-}
-
-body.purple .zodiac-card.active {
-  border-color: #8e44ad;
-}
-
-
-/* ========================= */
-/*       ZODIAC GRID         */
-/* ========================= */
-
-.zodiac-grid {
-  display: grid;
-  gap: 14px;
-  margin-top: 20px;
-}
-
-/* Desktop */
-@media (min-width: 768px) {
-  .zodiac-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-/* Mobile */
-@media (max-width: 767px) {
-  .zodiac-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-
-/* ========================= */
-/*       ZODIAC CARD         */
-/* ========================= */
-
-.zodiac-card {
-  padding: 18px 10px;
-  border-radius: 18px;
-  text-align: center;
-  cursor: pointer;
-  background: var(--vkui--color_background_secondary);
-  transition: all 0.25s ease;
-  border: 2px solid transparent;
-  animation: fadeUp 0.4s ease forwards;
-}
-
-.zodiac-card:hover {
-  transform: translateY(-4px);
-}
-
-.zodiac-card.active {
-  border: 3px solid #8e44ad;
-  background: rgba(142, 68, 173, 0.22);
-  box-shadow:
-    0 0 0 3px rgba(142, 68, 173, 0.22),
-    0 10px 28px rgba(142, 68, 173, 0.35);
-  transform: translateY(-6px) scale(1.03);
-  font-weight: 800;
-}
-
-body.orange .zodiac-card.active {
-  border-color: #ff9500;
-  background: rgba(255, 149, 0, 0.22);
-  box-shadow:
-    0 0 0 3px rgba(255, 149, 0, 0.22),
-    0 10px 28px rgba(255, 149, 0, 0.35);
-}
-
-body.purple .zodiac-card.active {
-  border-color: #8e44ad;
-  background: rgba(142, 68, 173, 0.24);
-  box-shadow:
-    0 0 0 3px rgba(142, 68, 173, 0.24),
-    0 10px 28px rgba(142, 68, 173, 0.35);
-}
-
-.zodiac-icon {
-  font-size: 30px;
-  margin-bottom: 6px;
-}
-
-.zodiac-name {
-  font-weight: 500;
-  font-size: 15px;
-}
-
-
-/* ========================= */
-/*        ANIMATIONS         */
-/* ========================= */
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-
-.purchase-toast {
-  position: fixed;
-  top: 70px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 14px 24px;
-  border-radius: 14px;
-  background: var(--vkui--color_background_accent);
-  color: white;
-  font-weight: 500;
-  z-index: 1000;
-  animation: fadeSlide 0.4s ease forwards;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-}
-
-@keyframes fadeSlide {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -10px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-.top-generation-counter {
-  position: fixed;
-  top: 18px;
-  right: 24px;
-  z-index: 9999;
-
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--vkui--color_text_primary);
-}
-
-.free-generation-button {
-  border: none;
-  border-radius: 999px;
-  padding: 7px 14px;
-
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-
-  background: var(--vkui--color_background_accent);
-  color: var(--vkui--color_text_contrast);
-}
-
-.free-generation-button:disabled {
-  cursor: default;
-  opacity: 0.75;
-  background: var(--vkui--color_background_secondary);
-  color: var(--vkui--color_text_secondary);
-}
+@media(max-width:360px){.screen-content,.has-scene .screen-content{padding-inline:10px}.heading h1{font-size:21px}.daily .secondary{white-space:normal;max-width:126px}.brand{font-size:14px}.keyboard{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.cards-row.revealed small{min-height:36px;display:flex;align-items:flex-end;justify-content:center}
+@media(max-width:430px){.card-scene .cards-row>*{width:72px}.card-scene .cards-row.revealed>div{width:76px}.card-scene .cards-row.revealed small{min-height:36px}.card-scene .screen-content{gap:10px}}

@@ -1,0 +1,74 @@
+import { readFile } from 'node:fs/promises';
+import {newPlayer,beginVisit,listUnused,playerView,dayKeyAt} from '../src/game/rules.mjs';
+import {tokenHash} from './vk-auth.mjs';
+import {randomBytes} from 'node:crypto';
+const schema=await readFile(new URL('./001-schema.sql',import.meta.url),'utf8');
+export async function openDatabase({url,local=false}={}){
+ let database;
+ if(local){
+  const {PGlite}=await import('@electric-sql/pglite');
+  const p=await PGlite.create();
+  database={query:(sql,args)=>p.query(sql,args),transaction:fn=>p.transaction(fn),close:()=>p.close(),migrate:()=>p.exec(schema)};
+ }else{
+  if(!url)throw new Error('DATABASE_URL required');
+  const {Pool}=await import('pg');
+  const p=new Pool({connectionString:url,max:10,connectionTimeoutMillis:5000,idleTimeoutMillis:30000});
+  database={query:(sql,args)=>p.query(sql,args),close:()=>p.end(),async transaction(fn){
+   const client=await p.connect();
+   try{await client.query('BEGIN');const result=await fn(client);await client.query('COMMIT');return result;}
+   catch(err){await client.query('ROLLBACK');throw err;}
+   finally{client.release();}
+  },migrate:()=>p.query(schema)};
+ }
+ try{await database.migrate();return database;}catch(err){await database.close();throw err;}
+}
+export function apiView(state,catalog,now=Date.now()){
+ return {...playerView(state),availability:Object.fromEntries(Object.keys(catalog.predictions).map(set=>[set,listUnused(state,catalog,set).length])),day:dayKeyAt(now)};
+}
+export function createStore(db,catalog){
+ return {
+  async hasConsent(userId,legal){
+   const {rows}=await db.query('SELECT 1 FROM korovin_legal WHERE vk_user_id=$1 AND agreement_version=$2 AND privacy_version=$3',[userId,legal.agreement.version,legal.privacy.version]);return rows.length>0;
+  },
+  async launch(user,legal,now){
+   const token=randomBytes(32).toString('base64url');
+   return db.transaction(async tx=>{
+    await tx.query('INSERT INTO korovin_players(vk_user_id,state) VALUES($1,$2) ON CONFLICT DO NOTHING',[user.userId,JSON.stringify(newPlayer())]);
+    const {rows:[p]}=await tx.query('SELECT state FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[user.userId]);
+    const state=beginVisit(p.state);state.settings.notifications=user.notifications;
+    await tx.query('UPDATE korovin_players SET state=$2,last_visit=now(),updated_at=now() WHERE vk_user_id=$1',[user.userId,JSON.stringify(state)]);
+    await tx.query('INSERT INTO korovin_legal(vk_user_id,agreement_version,privacy_version) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[user.userId,legal.agreementVersion,legal.privacyVersion]);
+    // Only store a hash, never the bearer token itself; no VK account profile.
+    await tx.query('INSERT INTO korovin_sessions(token_hash,vk_user_id,expires_at) VALUES($1,$2,$3)',[tokenHash(token),user.userId,new Date(now+12*3600*1000)]);
+    return {token,state:apiView(state,catalog,now)};
+   });
+  },
+  async identify(token,now){
+   if(!/^[A-Za-z0-9_-]{43}$/.test(token??''))return null;
+   const {rows:[s]}=await db.query('SELECT vk_user_id FROM korovin_sessions WHERE token_hash=$1 AND expires_at>$2',[tokenHash(token),new Date(now)]);
+   return s?.vk_user_id??null;
+  },
+  async getView(userId,now){
+   const {rows:[p]}=await db.query('SELECT state FROM korovin_players WHERE vk_user_id=$1',[userId]);
+   return p?apiView(p.state,catalog,now):null;
+  },
+  async withPlayerLock(playerId,work){
+   return db.transaction(async tx=>{
+    const {rows:[p]}=await tx.query('SELECT state FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[playerId]);
+    if(!p)throw new Error('player-not-found');
+    return work({
+     getState:async()=>p.state,
+     async getReceipt(id){
+      const {rows:[receipt]}=await tx.query('SELECT fingerprint,response FROM korovin_receipts WHERE vk_user_id=$1 AND request_id=$2',[playerId,id]);return receipt;
+     },
+     async commit({state,requestId,receipt}){
+      await tx.query('UPDATE korovin_players SET state=$2,updated_at=now() WHERE vk_user_id=$1',[playerId,JSON.stringify(state)]);
+      await tx.query('INSERT INTO korovin_receipts(vk_user_id,request_id,fingerprint,response) VALUES($1,$2,$3,$4)',[playerId,requestId,receipt.fingerprint,JSON.stringify(receipt.response)]);
+      const alert=receipt.response.result?.threshold;
+      if(alert?.reached)await tx.query('INSERT INTO korovin_content_alerts(set_name,set_size,threshold) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[alert.set,alert.total,alert.threshold]);
+     }
+    });
+   });
+  }
+ };
+}

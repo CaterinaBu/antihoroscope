@@ -1,0 +1,62 @@
+import http from 'node:http';
+import {randomInt} from 'node:crypto';
+import {verifyLaunch} from './vk-auth.mjs';
+import {executeTransaction} from '../src/game/transaction.mjs';
+import {apiView,createStore} from './database.mjs';
+import {dayKeyAt,RuleError} from '../src/game/rules.mjs';
+const docsPattern=/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+function doc(value,version){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||!docsPattern.test(version))throw new Error('invalid legal document configuration');return {url:u.href,version};}
+export function getLegalConfig(c){
+ if(!c.legalEnabled)return null;
+ return {agreement:doc(c.agreementUrl,c.agreementVersion),privacy:doc(c.privacyUrl,c.privacyVersion)};
+}
+async function jsonBody(req){
+ if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))throw Object.assign(new Error('invalid-content-type'),{status:415});
+ let size=0, chunks=[];
+ for await(const chunk of req){size+=chunk.length;if(size>16384)throw Object.assign(new Error('request-too-large'),{status:413});chunks.push(chunk);}
+ try{const body=JSON.parse(Buffer.concat(chunks));if(!body||Array.isArray(body)||typeof body!=='object')throw Error();return body;}catch{throw Object.assign(new Error('invalid-json'),{status:400});}
+}
+const respond=(res,status,payload)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(payload));};
+export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>randomInt(0,2**32)/2**32}){
+ const store=createStore(database,catalog), legal=getLegalConfig(config);
+ const allowedOrigins=new Set(config.origins??[]);
+ return http.createServer(async(req,res)=>{
+  const origin=req.headers.origin;
+  if(origin){if(!allowedOrigins.has(origin)){respond(res,403,{code:'origin-denied'});return;}res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
+  if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Headers':'Content-Type,Authorization,Idempotency-Key','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Cache-Control':'no-store'});res.end();return;}
+  const path=new URL(req.url,'http://localhost').pathname;
+  try{
+   if(req.method==='GET'&&path==='/health'){respond(res,200,{ok:true});return;}
+   if(req.method==='GET'&&path==='/config'){respond(res,200,{legal,available:!!legal});return;}
+   // No personal data or game profile until approved document URLs and receipt supplied.
+   if(!legal){respond(res,503,{code:'legal-not-ready'});return;}
+   if(req.method==='POST'&&path==='/session'){
+    const body=await jsonBody(req), user=verifyLaunch(body.launch,{appId:config.appId,secret:config.secret,now:now()});
+    if(!user){respond(res,401,{code:'invalid-launch'});return;}
+    const versions={agreementVersion:legal.agreement.version,privacyVersion:legal.privacy.version};
+    const explicitlyAccepted=body.accepted===true&&body.agreementVersion===versions.agreementVersion&&body.privacyVersion===versions.privacyVersion;
+    if(!explicitlyAccepted&&!await store.hasConsent(user.userId,legal)){respond(res,403,{code:'legal-consent-required',legal});return;}
+    const result=await store.launch(user,versions,now());respond(res,200,result);return;
+   }
+   const token=req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]+)$/)?.[1];
+   const userId=await store.identify(token,now());
+   if(!userId){respond(res,401,{code:'session-expired'});return;}
+   if(req.method==='GET'&&path==='/state'){respond(res,200,{state:await store.getView(userId,now())});return;}
+   if(req.method==='POST'&&path==='/command'){
+    const body=await jsonBody(req);
+    const result=await executeTransaction(store,userId,req.headers['idempotency-key'],body,{catalog,now:now(),day:dayKeyAt(now()),rng});
+    // For replay return the persisted result but keep the latest authoritative state,
+    // avoiding a stale balance after another device has performed more actions.
+    const state=await store.getView(userId,now());
+    respond(res,200,{...result,state});return;
+   }
+   respond(res,404,{code:'not-found'});
+  }catch(e){
+   if(e instanceof RuleError){respond(res,409,{code:e.code});return;}
+   if(e.status){respond(res,e.status,{code:e.message});return;}
+   if(['request-id-conflict','invalid-request'].includes(e.message)){respond(res,409,{code:e.message});return;}
+   // Don't log raw request body, query, signature, token or user identifiers.
+   console.error('Korovin API failure:',e.name);respond(res,500,{code:'request-failed'});
+  }
+ });
+}

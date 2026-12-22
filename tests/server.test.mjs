@@ -1,0 +1,71 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {verifyLaunch} from '../server/vk-auth.mjs';
+import {openDatabase,createStore} from '../server/database.mjs';
+import {makeHttpServer} from '../server/http.mjs';
+import {executeTransaction} from '../src/game/transaction.mjs';
+import {dayKeyAt} from '../src/game/rules.mjs';
+const now=Date.parse('2026-12-22T01:00:00Z'),secret='synthetic-test-only',appId='54305603';
+const config={secret,appId,legalEnabled:true,agreementUrl:'https://example.invalid/agreement',agreementVersion:'test1',privacyUrl:'https://example.invalid/privacy',privacyVersion:'test1',origins:['https://example.invalid']};
+const catalog={predictions:{base:Array.from({length:5},(_,n)=>({id:'base-'+n,text:'Test '+n})),Овен:[{id:'aries-1',text:'Test Aries'}]},words:['мёд'],reactions:{}};
+function sign(user='123',ts=Math.floor(now/1000),app=appId){
+ const fields={vk_app_id:app,vk_language:'ru',vk_ts:String(ts),vk_user_id:user};
+ const query=Object.keys(fields).sort().map(key=>key+'='+encodeURIComponent(fields[key])).join('&');
+ return '?'+query+'&sign='+createHmac('sha256',secret).update(query).digest('base64url');
+}
+test('VK launch signature, app ID, expiration, tampering, duplicate params',()=>{
+ const raw=sign();
+ assert.equal(verifyLaunch(raw,{appId,secret,now}).userId,'123');
+ assert.equal(verifyLaunch(raw.replace('123','124'),{appId,secret,now}),null);
+ assert.equal(verifyLaunch(raw+'&vk_user_id=123',{appId,secret,now}),null);
+ assert.equal(verifyLaunch(sign('123',Math.floor(now/1000)-86401),{appId,secret,now}),null);
+ assert.equal(verifyLaunch(sign('123',Math.floor(now/1000),'54305604'),{appId,secret,now}),null);
+});
+test('Postgres schema, concurrent duplicate operation, threshold outbox, re-entry and consent',async()=>{
+ const db=await openDatabase({local:true});
+ try{
+  const store=createStore(db,catalog);
+  const legal={agreement:{version:'test1'},privacy:{version:'test1'}};
+  assert.equal(await store.hasConsent('123',legal),false);
+  const launch=await store.launch({userId:'123',notifications:false},{agreementVersion:'test1',privacyVersion:'test1'},now);
+  assert.equal(launch.state.balance,10);
+  assert.equal(await store.hasConsent('123',legal),true);
+  assert.equal(await store.identify(launch.token,now),'123');
+  assert.equal(await store.identify(launch.token,now+13*3600*1000),null);
+  const ctx={catalog,now,day:dayKeyAt(now),rng:()=>0};
+  const operation=id=>executeTransaction(store,'123',id,{type:'open',set:'base'},ctx);
+  const [a,b]=await Promise.all([operation('request-1'),operation('request-1')]);
+  assert.equal(a.result.prediction.id,b.result.prediction.id);
+  assert.equal((await store.getView('123',now)).balance,9);
+  for(let n=2;n<=5;n++)await operation('request-'+n);
+  assert.equal((await store.getView('123',now)).availability.base,0);
+  const alerts=(await db.query('SELECT * FROM korovin_content_alerts')).rows;
+  assert.equal(alerts.length,1);assert.equal(alerts[0].threshold,4);
+  await assert.rejects(()=>operation('request-6'),/set-exhausted/);
+  assert.equal((await store.getView('123',now)).balance,5);
+  const repeat=await store.launch({userId:'123',notifications:false},{agreementVersion:'test1',privacyVersion:'test1'},now);
+  assert.equal(repeat.state.balance,5);assert.deepEqual(repeat.state.lastBySet,{});
+  assert.equal(repeat.state.history.base.length,5);
+  const dbReceipts=(await db.query('SELECT response FROM korovin_receipts')).rows;
+  assert.equal(dbReceipts.length,5);assert.equal('state' in dbReceipts[0].response,false);
+ }finally{await db.close();}
+});
+test('HTTP session requires current approved agreement; authorized operations only',async()=>{
+ const db=await openDatabase({local:true});
+ const server=makeHttpServer({database:db,catalog,config,now:()=>now,rng:()=>0});
+ try{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  async function post(path,body,headers={}){return fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});}
+  let r=await post('/session',{launch:sign()});assert.equal(r.status,403);assert.equal((await db.query('SELECT count(*) AS n FROM korovin_players')).rows[0].n,0);
+  r=await post('/session',{launch:sign(),accepted:true,agreementVersion:'test1',privacyVersion:'test1'});assert.equal(r.status,200);const data=await r.json();assert.equal(data.state.balance,10);
+  const auth={Authorization:'Bearer '+data.token,'Idempotency-Key':'request-777'};
+  r=await post('/command',{type:'daily'},auth);assert.equal(r.status,200);assert.equal((await r.json()).state.balance,11);
+  r=await post('/command',{type:'daily'},auth);assert.equal((await r.json()).state.balance,11);
+  r=await post('/command',{type:'reward-ad'}, {...auth,'Idempotency-Key':'request-778'});assert.equal(r.status,409);
+  r=await fetch(base+'/state');assert.equal(r.status,401);
+  r=await fetch(base+'/state',{headers:{Authorization:auth.Authorization}});assert.equal((await r.json()).state.balance,11);
+  r=await post('/session',{launch:sign()});assert.equal(r.status,200);assert.equal((await r.json()).state.balance,11);
+ }finally{await new Promise(resolve=>server.close(resolve));await db.close();}
+});

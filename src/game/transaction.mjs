@@ -8,11 +8,11 @@ export async function executeTransaction(store, playerId, requestId, command, ct
     const fingerprint = JSON.stringify(command, Object.keys(command).sort());
     if (receipt) {
       if (receipt.fingerprint !== fingerprint) throw new Error('request-id-conflict');
-      return { ...receipt.response, replayed: true };
+      return { state: playerView(await tx.getState()), ...receipt.response, replayed: true };
     }
     const { state, result } = applyCommand(await tx.getState(), command, ctx);
     const response = { state: playerView(state), result };
-    await tx.commit({ state, requestId, receipt: { fingerprint, response } });
+    await tx.commit({ state, requestId, receipt: { fingerprint, response: { result } } });
     return response;
   });
 }

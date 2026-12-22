@@ -1,15 +1,16 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import App from "./App";
-import { ThemeProvider } from "./context/ThemeContext";
-
-import "@vkontakte/vkui/dist/vkui.css";
-import "./App.css";
-
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <ThemeProvider>
-      <App />
-    </ThemeProvider>
-  </React.StrictMode>
-);
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
+import '@fontsource/playfair-display/cyrillic-400.css';
+import '@fontsource/playfair-display/cyrillic-600.css';
+import '@fontsource/playfair-display/cyrillic-700.css';
+import '@fontsource/playfair-display/latin-400.css';
+import '@fontsource/playfair-display/latin-400-italic.css';
+import '@fontsource/playfair-display/cyrillic-400-italic.css';
+import '@fontsource/open-sans/cyrillic-400.css';
+import '@fontsource/open-sans/cyrillic-600.css';
+import '@fontsource/open-sans/latin-400.css';
+import '@fontsource/open-sans/latin-600.css';
+import './App.css';
+import './graphics/graphics.css';
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);

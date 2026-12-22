@@ -1,0 +1,29 @@
+const localPreview=import.meta.env.DEV || import.meta.env.VITE_LOCAL_PREVIEW === 'true';
+const base=(import.meta.env.VITE_API_URL || '').replace(/\/$/,'');
+let active;
+let launchPromise;
+let token;
+async function request(route,body,requestId){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  try{
+    const response=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(requestId?{'Idempotency-Key':requestId}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),signal:controller.signal,cache:'no-store'});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok){const error=new Error(data.code || 'request-failed');error.legal=data.legal;throw error;}
+    return data;
+  }finally{clearTimeout(timeout);}
+}
+async function buildGateway(){
+  if(localPreview)return (await import('./preview.mjs')).previewGateway;
+  if(!base)throw new Error('api-not-configured');
+  return {
+    preview:false,
+    async launch(acceptance){const res=await request('/session',{launch:location.search,...acceptance});token=res.token;return res.state;},
+    async refresh(){return (await request('/state')).state;},
+    async command(command,id){return request('/command',command,id);}
+  };
+}
+export async function startGateway(acceptance){
+  if(!launchPromise)launchPromise=(async()=>{active=await buildGateway();return {gateway:active,state:await active.launch(acceptance)};})().catch(e=>{launchPromise=null;throw e;});
+  return launchPromise;
+}
