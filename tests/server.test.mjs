@@ -29,7 +29,7 @@ test('Postgres schema, concurrent duplicate operation, threshold outbox, re-entr
   const legal={agreement:{version:'test1'},privacy:{version:'test1'}};
   assert.equal(await store.hasConsent('123',legal),false);
   const launch=await store.launch({userId:'123',notifications:false},{agreementVersion:'test1',privacyVersion:'test1'},now);
-  assert.equal(launch.state.balance,10);
+  assert.equal(launch.state.balance,10);assert.equal(launch.state.showIntro,true);
   assert.equal(await store.hasConsent('123',legal),true);
   assert.equal(await store.identify(launch.token,now),'123');
   assert.equal(await store.identify(launch.token,now+13*3600*1000),null);
@@ -45,7 +45,7 @@ test('Postgres schema, concurrent duplicate operation, threshold outbox, re-entr
   await assert.rejects(()=>operation('request-6'),/set-exhausted/);
   assert.equal((await store.getView('123',now)).balance,5);
   const repeat=await store.launch({userId:'123',notifications:false},{agreementVersion:'test1',privacyVersion:'test1'},now);
-  assert.equal(repeat.state.balance,5);assert.deepEqual(repeat.state.lastBySet,{});
+  assert.equal(repeat.state.balance,5);assert.equal(repeat.state.showIntro,false);assert.deepEqual(repeat.state.lastBySet,{});
   assert.equal(repeat.state.history.base.length,5);
   const dbReceipts=(await db.query('SELECT response FROM korovin_receipts')).rows;
   assert.equal(dbReceipts.length,5);assert.equal('state' in dbReceipts[0].response,false);

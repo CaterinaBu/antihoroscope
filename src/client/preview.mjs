@@ -17,7 +17,7 @@ function view(state){return {...playerView(state),availability:Object.fromEntrie
 async function lock(fn){return navigator.locks?.request ? navigator.locks.request(KEY,fn) : fn();}
 export const previewGateway={
   preview:true,
-  async launch(){return lock(()=>{save(beginVisit(read()));seenReceipts=new Map();return view(current);});},
+  async launch(){return lock(()=>{const state=beginVisit(read()),showIntro=!state.seen.home;state.seen.home=true;save(state);seenReceipts=new Map();return {...view(current),showIntro};});},
   async refresh(){return lock(()=>view(read()));},
   async command(command,requestId){return lock(()=>{
     if(seenReceipts.has(requestId)) return seenReceipts.get(requestId);

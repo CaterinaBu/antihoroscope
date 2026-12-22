@@ -184,7 +184,7 @@ export function applyCommand(previous, command, ctx) {
       const requested = command.day ?? day;
       requireRule(dayDate(requested) && (requested === day || own(state.words, requested)), 'invalid-day');
       if (!own(state.words, requested)) state.words[requested] = { day: requested, word: wordForDay(catalog, requested), guessed: [], errors: 0, status: 'playing', reaction: null };
-      state.wordDay = requested;
+      state.wordDay = requested; state.seen.word=true;
       result = { party: publicWord(state.words[requested]) };
       break;
     }
@@ -209,6 +209,7 @@ export function applyCommand(previous, command, ctx) {
     case 'start-duel': {
       requireRule(!state.duel || state.duel.status === 'finished', 'duel-in-progress');
       state.duel = { id: command.matchId, number: 1, player: 0, archibald: 0, status: 'playing', round: makeRound(rng), usedReactions: [], finalReaction: null, award: null };
+      state.seen.cards=true;
       requireRule(typeof command.matchId === 'string' && command.matchId.length > 0, 'invalid-match-id');
       break;
     }

@@ -29,6 +29,7 @@ function Modal({title,onClose,children}){const ref=useRef(null);useEffect(()=>{r
 function formatDate(day){return day?.split('-').reverse().join('.');}
 function CardGraphic({card}){const parts=card?.split(':');return <span className="card-svg" dangerouslySetInnerHTML={{__html:card?cardFaceSVG(parts[0],parts[1]):cardBackSVG()}}/>;}
 function GameBody({state,gateway,setState,vkReady}) {
+ const [welcome,setWelcome]=useState(state.showIntro===true);
  const [page,setPage]=useState('home'),[more,setMore]=useState(false),[sign,setSign]=useState(null),[choosing,setChoosing]=useState(true);
  const [collection,setCollection]=useState(null),[saving,setSaving]=useState(null),[message,setMessage]=useState(''),[empty,setEmpty]=useState(false),[react,setReact]=useState('');
  const [pending,setPending]=useState(false),[retry,setRetry]=useState(null),[now,setNow]=useState(Date.now()),[selectedDay,setSelectedDay]=useState(null);
@@ -77,7 +78,7 @@ function GameBody({state,gateway,setState,vkReady}) {
   if(!set)return;
   if(!state.availability?.[set]){setMessage(errorMessages['set-exhausted']);return;}
   if(state.balance===0){setEmpty(true);setReact('');return;}
-  if(await perform({type:'open',set})){setEmpty(false);if(page==='home'&&!state.seen.home)await perform({type:'seen',section:'home'});}
+  if(await perform({type:'open',set})){setEmpty(false);if(page==='home')setWelcome(false);}
  }
  async function saveTo(id,target,move=false){const res=await perform({type:'save',id,collection:target,move});if(res){setSaving(null);if(res.result?.already)setMessage('Эта фраза уже в подборке.');}}
  async function share(text){const status=await sharePrediction(text);setMessage(status==='shared'?'Фраза и ссылка переданы в меню отправки.':status==='copied'?'Фраза и ссылка скопированы. Их можно отправить собеседнику.':status==='cancelled'?'Отправка отменена.':'Отправка и копирование недоступны в этом клиенте.');}
@@ -109,8 +110,8 @@ function GameBody({state,gateway,setState,vkReady}) {
    if(!value)await perform({type:'settings',notificationOptOut:true});
   }else setMessage('Не удалось изменить разрешение в VK.');}finally{setExternal(false);}
  }
- async function startWord(date=day){const res=await perform({type:'start-word',day:date});if(res){setSelectedDay(date);if(!state.seen.word)await perform({type:'seen',section:'word'});}}
- async function startCards(){const res=await perform({type:'start-duel',matchId:crypto.randomUUID()});if(res&&!state.seen.cards)await perform({type:'seen',section:'cards'});}
+ async function startWord(date=day){const res=await perform({type:'start-word',day:date});if(res)setSelectedDay(date);}
+ async function startCards(){await perform({type:'start-duel',matchId:crypto.randomUUID()});}
  const free=<div className="daily"><Secondary disabled={!freeReady||disabled} onClick={async()=>{if(await perform({type:'daily'})){setMessage('В запасе +1 предсказание. Следующее бесплатное — через 24 часа.');setEmpty(false);}}}>{freeReady?'Получить бесплатно +1':clock(state.nextFreeAt-now)}</Secondary><small>Раз в сутки</small></div>;
  const navButton=([id,label,icon],mobile=false)=><button key={id} className={'nav-button '+(page===id?'active':'')} onClick={()=>go(id)} aria-current={page===id?'page':undefined}>{mobile&&<Icon id={'icon-'+icon}/>}<span>{label}</span></button>;
  let scene,content,top=null,extraClass='';
@@ -123,14 +124,14 @@ function GameBody({state,gateway,setState,vkReady}) {
    content=<><Heading action={zodiac?<Secondary onClick={()=>{setChoosing(true);setEmpty(false);}}>Изменить знак</Secondary>:free}>{zodiac?sign:'Запас закончился'}</Heading>{zodiac&&<h2>Запас закончился</h2>}<p>{isWordAvailable?'Сегодня ещё можно сыграть в «Слово-оберег дня».':'Слово дня уже разгадано или открыто. Можно вернуться к подборкам или сыграть в карты.'}</p>{isWordAvailable&&<Primary onClick={()=>go('word')}>Сыграть в слово дня</Primary>}<Secondary onClick={()=>go('cards')}>Карточный поединок</Secondary>{anyNew&&<Secondary onClick={()=>go('shop')}>В магазин</Secondary>}<hr/><small>{freeReady?'Бесплатное предсказание доступно на Главной.':'Следующее бесплатное — через '+clock(state.nextFreeAt-now)}</small></>;
   }else{
    content=<><Heading action={zodiac?<Secondary onClick={()=>setChoosing(true)}>Изменить знак</Secondary>:free}>{zodiac?sign:titles.home}</Heading>
-    {quote?<Quote>{quote.text}</Quote>:!zodiac&&!state.seen.home?<Quote>{intro.trim()}</Quote>:<p className="quote prompt">Откройте предсказание.</p>}
+    {quote?<Quote>{quote.text}</Quote>:!zodiac&&welcome?<Quote>{intro.trim()}</Quote>:<p className="quote prompt">Откройте предсказание.</p>}
     <Primary disabled={disabled||!set} onClick={openPrediction}>{quote?'Открыть следующее':'Получить предсказание'}</Primary>
     {quote&&<div className="action-row"><button className="text-button" onClick={()=>setSaving(quote)}><Icon id="icon-bookmark"/>Сохранить</button><button className="text-button" onClick={()=>share(quote.text)}><Icon id="icon-share"/>Поделиться</button></div>}
    </>;
   }
  }else if(page==='word'){
   scene='library';extraClass='word-scene';top=<Heading>{titles.word}</Heading>;
-  content=<>{!dayParty?<><p>{wordIntro.trim()}</p><Primary disabled={disabled} onClick={()=>startWord(day)}>Новое слово</Primary>{previousDay&&<Secondary disabled={disabled} onClick={()=>startWord(previousDay)}>Продолжить слово от {formatDate(previousDay)}</Secondary>}</>:<>
+  content=<>{!dayParty?<><p>{state.seen.word?'Новое слово ждёт вас.':wordIntro.trim()}</p><Primary disabled={disabled} onClick={()=>startWord(day)}>Новое слово</Primary>{previousDay&&<Secondary disabled={disabled} onClick={()=>startWord(previousDay)}>Продолжить слово от {formatDate(previousDay)}</Secondary>}</>:<>
   {dayParty.day!==day&&<Secondary disabled={disabled} onClick={()=>startWord(day)}>Новое слово сегодня</Secondary>}
   {previousDay&&dayParty.day===day&&<Secondary disabled={disabled} onClick={()=>startWord(previousDay)}>Продолжить слово от {formatDate(previousDay)}</Secondary>}
   <p className="muted">{dayParty.status==='playing'?'Попробуйте угадать слово по буквам.':dayParty.status==='won'?'Слово угадано. +1 предсказание в запасе.':'Слово не угадано.'}</p>
@@ -145,7 +146,7 @@ function GameBody({state,gateway,setState,vkReady}) {
   top=<Heading action={collect}>{titles.cards}</Heading>;
   const round=duel?.round;
   content=<>{state.deck.length===36&&<Primary disabled={disabled} onClick={()=>perform({type:'exchange'})}>Обменять колоду карт на 10 предсказаний</Primary>}
-  {!duel?<><p>{cardIntro.trim()}</p><Primary disabled={disabled} onClick={startCards}>Начать поединок</Primary></>:<>
+  {!duel?<><p>{state.seen.cards?'Сыграйте пять раундов с Арчибальдом.':cardIntro.trim()}</p><Primary disabled={disabled} onClick={startCards}>Начать поединок</Primary></>:<>
    <div className="ak-round-panel"><small>Раунд {duel.number} из 5</small><b>Вы {duel.player} : {duel.archibald} Арчибальд</b></div>
    <p className="center character-reaction">{round.reaction||'Выберите одну карту.'}</p>
    <div className="cards-row revealed"><div><small>Загадано</small><CardGraphic card={round.target}/></div><div><small>Выбор Арчибальда</small><CardGraphic card={round.archibald}/></div></div>
