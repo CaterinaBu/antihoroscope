@@ -40,6 +40,10 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
   const path=new URL(req.url,'http://localhost').pathname;
   try{
    if(req.method==='GET'&&path==='/health'){respond(res,200,{ok:true});return;}
+   if(req.method==='GET'&&path==='/ready'){
+    try{await database.query('SELECT 1');respond(res,200,{ok:true});}catch{respond(res,503,{ok:false});}
+    return;
+   }
    if(req.method==='GET'&&path==='/config'){respond(res,200,{legal,available:!!legal});return;}
    if(req.method==='POST'&&path==='/vk/payment'){
     if(!legal||!['test','live'].includes(payment.mode)){respond(res,503,{error:{error_code:100,error_msg:'Payment disabled',critical:true}});return;}

@@ -19,3 +19,52 @@ jobs:
       - run: npm run validate:content
       - run: npm test
       - run: npm run build
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-postgres-password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare isolated synthetic test databases
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
+          CREATE ROLE korovin_ci_app LOGIN PASSWORD 'ci-only-app-password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE DATABASE korovin_ci OWNER korovin_ci_app;
+          CREATE DATABASE korovin_ci_restore OWNER korovin_ci_app;
+          REVOKE CONNECT ON DATABASE korovin_ci FROM PUBLIC;
+          REVOKE CONNECT ON DATABASE korovin_ci_restore FROM PUBLIC;
+          SQL
+      - name: Real PostgreSQL concurrent HTTP integration
+        env:
+          KOROVIN_TEST_DATABASE_URL: postgresql://korovin_ci_app:ci-only-app-password@127.0.0.1:5432/korovin_ci
+        run: node scripts/postgres-integration.mjs
+      - name: Dump and restore to separate database
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$CONTAINER" pg_dump -U postgres --format=custom --no-owner --no-acl korovin_ci > korovin-ci.dump
+          test -s korovin-ci.dump
+          docker exec -i "$CONTAINER" pg_restore -U postgres --role=korovin_ci_app --no-owner --no-acl --exit-on-error -d korovin_ci_restore < korovin-ci.dump
+      - name: Verify restored database
+        env:
+          KOROVIN_TEST_DATABASE_URL: postgresql://korovin_ci_app:ci-only-app-password@127.0.0.1:5432/korovin_ci_restore
+        run: node scripts/postgres-integration.mjs --verify-restore

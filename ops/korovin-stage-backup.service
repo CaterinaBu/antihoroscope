@@ -1,0 +1,17 @@
+[Unit]
+Description=Local PostgreSQL backup of Antihoroscope staging only
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/lib/korovin-stage/backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/korovin-stage
+UMask=0077

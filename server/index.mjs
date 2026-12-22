@@ -4,7 +4,11 @@ import {createVkSender,runNotifications} from './notifications.mjs';
 import {catalog} from './catalog.mjs';
 const env=process.env;
 if(!env.DATABASE_URL||!env.VK_APP_ID||!env.VK_APP_SECRET)throw Error('DATABASE_URL, VK_APP_ID and VK_APP_SECRET are required');
-const database=await openDatabase({url:env.DATABASE_URL});
+// Explicit identity gate before executing any migration. Never use Historical Archive's DB.
+const expectedDatabase=env.DB_EXPECTED_NAME,expectedRole=env.DB_EXPECTED_ROLE;
+if(!/^korovin_(stage|prod)$/.test(expectedDatabase||'')||expectedRole!==expectedDatabase+'_app')
+ throw Error('DB_EXPECTED_NAME and DB_EXPECTED_ROLE must identify a dedicated Korovin database and role');
+const database=await openDatabase({url:env.DATABASE_URL,expectedDatabase,expectedRole});
 const server=makeHttpServer({database,catalog,config:{
  appId:env.VK_APP_ID,secret:env.VK_APP_SECRET,origins:(env.APP_ORIGINS||'').split(',').filter(Boolean),
  legalEnabled:env.LEGAL_ENABLED==='true',agreementUrl:env.AGREEMENT_URL,agreementVersion:env.AGREEMENT_VERSION,

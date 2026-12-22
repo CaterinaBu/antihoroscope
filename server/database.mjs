@@ -3,7 +3,7 @@ import {newPlayer,beginVisit,listUnused,playerView,dayKeyAt} from '../src/game/r
 import {tokenHash} from './vk-auth.mjs';
 import {randomBytes} from 'node:crypto';
 const schema=await readFile(new URL('./001-schema.sql',import.meta.url),'utf8');
-export async function openDatabase({url,local=false}={}){
+export async function openDatabase({url,local=false,expectedDatabase,expectedRole}={}){
  let database;
  if(local){
   const {PGlite}=await import('@electric-sql/pglite');
@@ -20,7 +20,14 @@ export async function openDatabase({url,local=false}={}){
    finally{client.release();}
   },migrate:()=>p.query(schema)};
  }
- try{await database.migrate();return database;}catch(err){await database.close();throw err;}
+ try{
+  if(!local&&(expectedDatabase||expectedRole)){
+   const {rows:[identity]}=await database.query('SELECT current_database() AS database_name, current_user AS role_name');
+   if((expectedDatabase&&identity.database_name!==expectedDatabase)||(expectedRole&&identity.role_name!==expectedRole))
+    throw new Error('PostgreSQL identity mismatch; refusing migration');
+  }
+  await database.migrate();return database;
+ }catch(err){await database.close();throw err;}
 }
 export function apiView(state,catalog,now=Date.now()){
  return {...playerView(state),availability:Object.fromEntries(Object.keys(catalog.predictions).map(set=>[set,listUnused(state,catalog,set).length])),day:dayKeyAt(now)};

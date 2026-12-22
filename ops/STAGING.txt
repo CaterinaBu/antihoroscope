@@ -1,0 +1,40 @@
+ANTIHOROSCOPE — isolated Beget staging (not publication)
+Scope: existing VPS after explicit authorization and read-only preflight.
+No change to Historical Archive. No new VM, paid service, firewall rule,
+PostgreSQL server settings, DNS or nginx configuration in installation.
+Install script is intentionally one-time and stops at name/port collisions.
+Do not rerun after any failure without reviewing which steps completed.
+
+Proposed isolation: user korovin-stage, /opt/korovin-stage/app (runtime
+read-only), root-only /etc/korovin-stage/api.env, dedicated PostgreSQL
+korovin_stage / korovin_stage_app, loopback port 4203, resource-limited
+korovin-stage.service; separate local backup directory and timer. The API
+runs with randomly generated staging-only secret, disabled legal gate,
+payments, ads and notifications, so users cannot create profiles.
+A real VK app secret is not required at this stage. Do not put it in Git,
+chat or shell history. Legal docs and consent must be ready before collecting
+real data. The app process refuses migration unless actual DB and SQL role
+match the explicitly configured Korovin names. Keep test data apart.
+
+Commands after reviewing resource/port/software output and remote CI:
+1. Check a verified Git clone of the working branch in a new directory.
+2. bash ops/preflight.sh (read only).
+3. bash ops/install-stage.sh --confirmed-preflight (root; no global packages).
+4. Verify systemctl is-active korovin-stage and archive's existing health;
+   curl http://127.0.0.1:4203/ready, /health, /config.
+   Expect both health endpoints 200, config available:false; POST /session 503.
+5. Verify backup timer and latest local dump's pg_restore --list. Restore
+   a copy into a NEW dedicated database after verifying no collision and
+   sufficient space. Never restore into Historical Archive or over stage.
+6. Confirm separate off-site backups and retention before real player data.
+7. Separately configure an approved test HTTPS origin and VK test URL when
+   legal docs, credentials and testing account are available. No public merge.
+
+Stop only the new process if needed: systemctl stop korovin-stage.service
+Disable new timer if needed: systemctl disable --now korovin-stage-backup.timer
+No automatic removal of DBs, users, or backups. Existing application stays on.
+
+The CI PostgreSQL 16 disposable service is NOT the Beget VPS. It verifies
+atomicity and backup/restore with synthetic data. It cannot establish actual
+VDS capacity or performance. Resource limits are conservative initial settings,
+to be checked against real service usage before any actual-user traffic.

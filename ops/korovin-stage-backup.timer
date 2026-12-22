@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily local backup of Antihoroscope staging only
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=korovin-stage-backup.service
+
+[Install]
+WantedBy=timers.target

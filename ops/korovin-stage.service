@@ -1,0 +1,26 @@
+[Unit]
+Description=Antihoroscope isolated staging API
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=korovin-stage
+Group=korovin-stage
+WorkingDirectory=/opt/korovin-stage/app
+EnvironmentFile=/etc/korovin-stage/api.env
+ExecStart=/usr/bin/node server/index.mjs
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=20s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+UMask=0077
+MemoryMax=320M
+CPUQuota=50%
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
