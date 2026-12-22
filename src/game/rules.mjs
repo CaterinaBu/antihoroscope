@@ -71,7 +71,7 @@ export function publicDuel(duel) {
 }
 export function playerView(state) {
   // Never expose the secret word, the hidden cards or server-side award receipts.
-  const { words, duel, ...rest } = state;
+  const { words, duel, paidLots, notificationOptOutAt, ...rest } = state;
   return { ...rest, words: Object.fromEntries(Object.entries(words).map(([k,v]) => [k,publicWord(v)])), duel: publicDuel(duel), stats: collectionStats(state) };
 }
 function makeRound(rng) {
@@ -131,6 +131,11 @@ export function applyCommand(previous, command, ctx) {
       requireRule(unused.length > 0, 'set-exhausted');
       requireRule(state.balance > 0, 'empty-balance');
       const row = choose(unused, rng);
+      const paid = (state.paidLots??[]).reduce((sum,lot)=>sum+lot.remaining,0);
+      if (state.balance <= paid) {
+        const lot=state.paidLots?.find(lot=>lot.remaining>0);
+        if(lot)lot.remaining--;
+      }
       state.balance--;
       (state.history[set] ??= []).push(row.id);
       state.lastBySet[set] = { ...row, set, openedAt: now };
@@ -242,7 +247,8 @@ export function applyCommand(previous, command, ctx) {
     case 'settings': {
       if (own(command, 'music')) { requireRule(typeof command.music === 'boolean', 'invalid-setting'); state.settings.music = command.music; }
       if (own(command, 'volume')) { requireRule(Number.isFinite(command.volume) && command.volume >= 0 && command.volume <= 1, 'invalid-setting'); state.settings.volume = command.volume; }
-      // VK notification permission is separate; cannot be asserted by a local setting.
+      // Opt-out is always honored. Opt-in is asserted only by signed VK launch.
+      if (command.notificationOptOut===true) {state.settings.notifications=false;state.notificationOptOutAt=now;}
       break;
     }
     case 'seen': {

@@ -1,5 +1,6 @@
 import {openDatabase} from './database.mjs';
 import {makeHttpServer} from './http.mjs';
+import {createVkSender,runNotifications} from './notifications.mjs';
 import {catalog} from './catalog.mjs';
 const env=process.env;
 if(!env.DATABASE_URL||!env.VK_APP_ID||!env.VK_APP_SECRET)throw Error('DATABASE_URL, VK_APP_ID and VK_APP_SECRET are required');
@@ -7,7 +8,20 @@ const database=await openDatabase({url:env.DATABASE_URL});
 const server=makeHttpServer({database,catalog,config:{
  appId:env.VK_APP_ID,secret:env.VK_APP_SECRET,origins:(env.APP_ORIGINS||'').split(',').filter(Boolean),
  legalEnabled:env.LEGAL_ENABLED==='true',agreementUrl:env.AGREEMENT_URL,agreementVersion:env.AGREEMENT_VERSION,
- privacyUrl:env.PRIVACY_URL,privacyVersion:env.PRIVACY_VERSION
+ privacyUrl:env.PRIVACY_URL,privacyVersion:env.PRIVACY_VERSION,
+ payment:{mode:env.PAYMENT_MODE||'off',testUser:env.PAYMENT_TEST_USER,refundPolicy:env.PAYMENT_REFUND_POLICY},
+ bannerEnabled:env.BANNER_ENABLED==='true',notificationSettings:env.NOTIFICATION_SETTINGS==='true' 
 }});
 server.listen(Number(env.PORT||4203),env.HOST||'127.0.0.1',()=>console.log('Korovin API ready'));
-for(const event of ['SIGTERM','SIGINT'])process.on(event,()=>server.close(async()=>{await database.close();process.exit(0);}));
+const sender=createVkSender({
+ serviceToken:env.REMINDERS_ENABLED==='true'?env.VK_SERVICE_TOKEN:null,
+ adminToken:env.CONTENT_ALERTS_ENABLED==='true'?env.VK_ADMIN_MESSAGE_TOKEN:null,adminId:env.VK_ADMIN_USER_ID
+});
+let working=false;
+const timer=setInterval(async()=>{if(working)return;working=true;try{
+ if(sender.reminder||sender.admin)await runNotifications(database,sender);
+ await database.query('DELETE FROM korovin_sessions WHERE expires_at<now()');
+}catch{console.error('Korovin maintenance failure');}finally{working=false;}},60000);
+timer.unref();
+for(const event of ['SIGTERM','SIGINT'])process.on(event,()=>server.close(async()=>{clearInterval(timer);await database.close();process.exit(0);}));
+

@@ -52,3 +52,14 @@ CREATE TABLE IF NOT EXISTS korovin_orders (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY(test,order_id), UNIQUE(receipt)
 );
+ALTER TABLE korovin_players ADD COLUMN IF NOT EXISTS last_reminder_attempt timestamptz;
+ALTER TABLE korovin_players ADD COLUMN IF NOT EXISTS last_reminder_sent timestamptz;
+ALTER TABLE korovin_content_alerts ADD COLUMN IF NOT EXISTS attempted_at timestamptz;
+CREATE TABLE IF NOT EXISTS korovin_ad_attempts (
+  attempt_id text PRIMARY KEY,
+  vk_user_id text NOT NULL REFERENCES korovin_players(vk_user_id) ON DELETE CASCADE,
+  set_name text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  redeemed_at timestamptz,
+  provider_receipt text UNIQUE
+);

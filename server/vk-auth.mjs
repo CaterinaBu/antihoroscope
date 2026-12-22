@@ -16,5 +16,5 @@ export function verifyLaunch(raw,{appId,secret,now=Date.now(),maxAgeSeconds=8640
  if(!timingSafeEqual(Buffer.from(sign),Buffer.from(expected)))return null;
  const age=Math.floor(now/1000)-Number(time);
  if(age>maxAgeSeconds||age< -clockSkewSeconds)return null;
- return {userId:user,notifications:map.get('vk_are_notifications_enabled')==='1'};
+ return {userId:user,notifications:map.get('vk_are_notifications_enabled')==='1',signedAt:Number(time)*1000};
 }

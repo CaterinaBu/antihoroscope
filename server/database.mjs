@@ -35,8 +35,8 @@ export function createStore(db,catalog){
    return db.transaction(async tx=>{
     await tx.query('INSERT INTO korovin_players(vk_user_id,state) VALUES($1,$2) ON CONFLICT DO NOTHING',[user.userId,JSON.stringify(newPlayer())]);
     const {rows:[p]}=await tx.query('SELECT state FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[user.userId]);
-    const state=beginVisit(p.state);state.settings.notifications=user.notifications;
-    await tx.query('UPDATE korovin_players SET state=$2,last_visit=now(),updated_at=now() WHERE vk_user_id=$1',[user.userId,JSON.stringify(state)]);
+    const state=beginVisit(p.state);state.settings.notifications=user.notifications===true&&(!state.notificationOptOutAt||Number(user.signedAt)>state.notificationOptOutAt);
+    await tx.query('UPDATE korovin_players SET state=$2,last_visit=$3,last_reminder_attempt=NULL,updated_at=now() WHERE vk_user_id=$1',[user.userId,JSON.stringify(state),new Date(now)]);
     await tx.query('INSERT INTO korovin_legal(vk_user_id,agreement_version,privacy_version) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[user.userId,legal.agreementVersion,legal.privacyVersion]);
     // Only store a hash, never the bearer token itself; no VK account profile.
     await tx.query('INSERT INTO korovin_sessions(token_hash,vk_user_id,expires_at) VALUES($1,$2,$3)',[tokenHash(token),user.userId,new Date(now+12*3600*1000)]);

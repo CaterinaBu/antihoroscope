@@ -1,0 +1,33 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {openDatabase,createStore} from '../server/database.mjs';
+import {runNotifications,reminderEligible,createVkSender} from '../server/notifications.mjs';
+import {newPlayer,DAY_MS} from '../src/game/rules.mjs';
+const now=Date.parse('2026-12-22T00:00:00Z'),catalog={predictions:{base:[{id:'id',text:'phrase'}]},words:['мёд'],reactions:{}};
+test('reminders require permission, first result, daily gift, three days and one attempt per absence; admin alert one attempt',async()=>{
+ const db=await openDatabase({local:true});
+ try{
+  const state=newPlayer();state.openedCount=1;state.settings.notifications=true;
+  const old=new Date(now-3*DAY_MS);
+  await db.query('INSERT INTO korovin_players(vk_user_id,state,last_visit) VALUES($1,$2,$3)',['123',JSON.stringify(state),old]);
+  await db.query("INSERT INTO korovin_content_alerts(set_name,set_size,threshold) VALUES('base',1000,800)");
+  let calls=0,adminCalls=0;
+  const sender={reminder:async id=>{assert.equal(id,'123');calls++;return true;},admin:async()=>{adminCalls++;return true;}};
+  assert.deepEqual(await runNotifications(db,sender,now),{sent:1,alerts:1});
+  assert.deepEqual(await runNotifications(db,sender,now),{sent:0,alerts:0});
+  assert.equal(calls,1);assert.equal(adminCalls,1);
+  const store=createStore(db,catalog);
+  await store.launch({userId:'123',notifications:true,signedAt:now},{agreementVersion:'v1',privacyVersion:'v1'},now);
+  assert.deepEqual(await runNotifications(db,sender,now+DAY_MS),{sent:0,alerts:0});
+  assert.deepEqual(await runNotifications(db,sender,now+3*DAY_MS),{sent:1,alerts:0});
+  state.settings.notifications=false;
+  assert.equal(reminderEligible({state,last_visit:old},now),false);
+ }finally{await db.close();}
+});
+test('VK sender uses explicit token and checks returned user/message IDs; no token no sender',async()=>{
+ const calls=[];
+ const sender=createVkSender({serviceToken:'fake-service',adminToken:'fake-admin',adminId:'456',fetcher:async(url,opts)=>{calls.push({url,body:Object.fromEntries(opts.body)});return {ok:true,json:async()=>({response:url.endsWith('messages.send')?123:[123]})};}});
+ assert.equal(await sender.reminder('123'),true);
+ assert.equal(await sender.admin({set_name:'base',set_size:1000,threshold:800}),true);
+ assert.equal(calls[0].body.user_id,'123');assert.equal(calls[1].body.peer_id,'456');assert.equal(createVkSender({}).admin,null);
+});

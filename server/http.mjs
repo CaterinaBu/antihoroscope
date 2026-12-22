@@ -2,8 +2,10 @@ import http from 'node:http';
 import {randomInt} from 'node:crypto';
 import {verifyLaunch} from './vk-auth.mjs';
 import {executeTransaction} from '../src/game/transaction.mjs';
-import {apiView,createStore} from './database.mjs';
+import {createStore} from './database.mjs';
 import {dayKeyAt,RuleError} from '../src/game/rules.mjs';
+import {createRewards} from './rewards.mjs';
+import {handlePayment,paymentEnabled} from './payments.mjs';
 const docsPattern=/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 function doc(value,version){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||!docsPattern.test(version))throw new Error('invalid legal document configuration');return {url:u.href,version};}
 export function getLegalConfig(c){
@@ -16,9 +18,20 @@ async function jsonBody(req){
  for await(const chunk of req){size+=chunk.length;if(size>16384)throw Object.assign(new Error('request-too-large'),{status:413});chunks.push(chunk);}
  try{const body=JSON.parse(Buffer.concat(chunks));if(!body||Array.isArray(body)||typeof body!=='object')throw Error();return body;}catch{throw Object.assign(new Error('invalid-json'),{status:400});}
 }
+async function formBody(req){
+ if(!/^application\/x-www-form-urlencoded(?:;|$)/i.test(req.headers['content-type']??''))throw Object.assign(new Error('invalid-content-type'),{status:415});
+ let size=0,chunks=[];
+ for await(const chunk of req){size+=chunk.length;if(size>16384)throw Object.assign(new Error('request-too-large'),{status:413});chunks.push(chunk);}
+ const params=new URLSearchParams(Buffer.concat(chunks).toString('utf8')), result=Object.create(null);
+ for(const [key,value] of params){if(Object.hasOwn(result,key))throw Object.assign(new Error('duplicate-parameter'),{status:400});result[key]=value;}
+ return result;
+}
 const respond=(res,status,payload)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(payload));};
 export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>randomInt(0,2**32)/2**32}){
  const store=createStore(database,catalog), legal=getLegalConfig(config);
+ const rewards=createRewards(database,catalog,config.verifyReward);
+ const payment={appId:config.appId,secret:config.secret,...config.payment};
+ const features=id=>({payments:!!paymentEnabled(payment,id),reward:!!rewards,banner:config.bannerEnabled===true,notificationSettings:config.notificationSettings===true});
  const allowedOrigins=new Set(config.origins??[]);
  return http.createServer(async(req,res)=>{
   const origin=req.headers.origin;
@@ -28,6 +41,10 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
   try{
    if(req.method==='GET'&&path==='/health'){respond(res,200,{ok:true});return;}
    if(req.method==='GET'&&path==='/config'){respond(res,200,{legal,available:!!legal});return;}
+   if(req.method==='POST'&&path==='/vk/payment'){
+    if(!legal||!['test','live'].includes(payment.mode)){respond(res,503,{error:{error_code:100,error_msg:'Payment disabled',critical:true}});return;}
+    respond(res,200,await handlePayment(database,catalog,await formBody(req),payment));return;
+   }
    // No personal data or game profile until approved document URLs and receipt supplied.
    if(!legal){respond(res,503,{code:'legal-not-ready'});return;}
    if(req.method==='POST'&&path==='/session'){
@@ -36,12 +53,26 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
     const versions={agreementVersion:legal.agreement.version,privacyVersion:legal.privacy.version};
     const explicitlyAccepted=body.accepted===true&&body.agreementVersion===versions.agreementVersion&&body.privacyVersion===versions.privacyVersion;
     if(!explicitlyAccepted&&!await store.hasConsent(user.userId,legal)){respond(res,403,{code:'legal-consent-required',legal});return;}
-    const result=await store.launch(user,versions,now());respond(res,200,result);return;
+    const result=await store.launch(user,versions,now());respond(res,200,{...result,features:features(user.userId),legal});return;
    }
    const token=req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]+)$/)?.[1];
    const userId=await store.identify(token,now());
    if(!userId){respond(res,401,{code:'session-expired'});return;}
    if(req.method==='GET'&&path==='/state'){respond(res,200,{state:await store.getView(userId,now())});return;}
+   if(req.method==='POST'&&(path==='/ad/start'||path==='/ad/redeem')){
+    if(!rewards){respond(res,503,{code:'reward-unavailable'});return;}
+    const body=await jsonBody(req);
+    if(path==='/ad/start'){
+     const attempt=await rewards.start(userId,body.set,now());
+     respond(res,attempt?200:409,attempt?{attempt}:{code:'reward-unavailable'});return;
+    }
+    const awarded=await rewards.redeem(userId,body.attempt,body.proof,now());
+    respond(res,awarded?200:409,awarded?{state:await store.getView(userId,now())}:{code:'reward-unconfirmed'});return;
+   }
+   if(req.method==='GET'&&path==='/orders'){
+    const {rows}=await database.query('SELECT order_id,status,credited,reversed,test FROM korovin_orders WHERE vk_user_id=$1 ORDER BY created_at DESC LIMIT 30',[userId]);
+    respond(res,200,{orders:rows});return;
+   }
    if(req.method==='POST'&&path==='/command'){
     const body=await jsonBody(req);
     const result=await executeTransaction(store,userId,req.headers['idempotency-key'],body,{catalog,now:now(),day:dayKeyAt(now()),rng});

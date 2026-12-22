@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef} from 'react';
 import {startGateway} from './client/gateway.mjs';
-import {initVK,supports,favorite,sharePrediction} from './client/bridge.mjs';
+import {initVK,supports,favorite,sharePrediction,orderBox,setNotificationPermission,showBanner,hideBanner} from './client/bridge.mjs';
 import {useMusic} from './client/useMusic.js';
 import {ALPHABET,COLLECTIONS,PACKAGES,DAY_MS,dayKeyAt,normalizeLetter} from './game/rules.mjs';
 import {flowerSVG,cardFaceSVG,cardBackSVG} from './graphics/game-graphics.mjs';
@@ -9,6 +9,7 @@ import intro from '../content/archibald-predictions/intro.txt?raw';
 import chooseSign from '../content/archibald-predictions/zodiac-choose-sign.txt?raw';
 import wordIntro from '../content/archibald-word-intro.txt?raw';
 import cardIntro from '../content/archibald-cards/intro.txt?raw';
+import purchaseReactions from '../content/archibald-shop/purchase-success.txt?raw';
 import biography from '../content/biography.txt?raw';
 const ROOT=import.meta.env.BASE_URL;
 const nav=[
@@ -31,9 +32,10 @@ function GameBody({state,gateway,setState,vkReady}) {
  const [page,setPage]=useState('home'),[more,setMore]=useState(false),[sign,setSign]=useState(null),[choosing,setChoosing]=useState(true);
  const [collection,setCollection]=useState(null),[saving,setSaving]=useState(null),[message,setMessage]=useState(''),[empty,setEmpty]=useState(false),[react,setReact]=useState('');
  const [pending,setPending]=useState(false),[retry,setRetry]=useState(null),[now,setNow]=useState(Date.now()),[selectedDay,setSelectedDay]=useState(null);
- const [favoriteDone,setFavoriteDone]=useState(false);const locked=useRef(false);
+ const [favoriteDone,setFavoriteDone]=useState(false),[external,setExternal]=useState(false),[notificationOverride,setNotificationOverride]=useState(null),[purchaseStatus,setPurchaseStatus]=useState(null);
+ const [volume,setVolume]=useState(null);const locked=useRef(false);
  const day=dayKeyAt(now), isPreview=gateway.preview;
- useMusic(state.settings,false);
+ useMusic({...state.settings,volume:volume??state.settings.volume},external);
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[]);
  useEffect(()=>{function restore(){if(!document.hidden&&!locked.current&&!retry)gateway.refresh().then(setState).catch(()=>setMessage('Связь потеряна. Повторите действие после восстановления сети.'));}document.addEventListener('visibilitychange',restore);return()=>document.removeEventListener('visibilitychange',restore);},[gateway,retry,setState]);
  async function perform(command,requestId=crypto.randomUUID()){
@@ -52,7 +54,16 @@ function GameBody({state,gateway,setState,vkReady}) {
    return null;
   }finally{locked.current=false;setPending(false);}
  }
- const disabled=pending||!!retry;
+ const disabled=pending||!!retry||external;
+ const bannerEligible=gateway.features?.banner&&vkReady&&page==='home'&&(state.openedCount>=2||state.completedGames>=1);
+ useEffect(()=>{
+  if(!bannerEligible)return;
+  let stopped=false;let sequence=Promise.resolve();
+  function sync(){sequence=sequence.then(async()=>{if(stopped||document.hidden){await hideBanner();return;}await showBanner(window.matchMedia('(max-width:767px)').matches?'top':'bottom');if(stopped)await hideBanner();});}
+  const media=window.matchMedia('(max-width:767px)');
+  sync();media.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
+  return()=>{stopped=true;media.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);sequence.then(hideBanner);};
+ },[bannerEligible]);
  function go(next){setPage(next);setMore(false);setCollection(null);setEmpty(false);setMessage('');setReact('');setSaving(null);if(next==='zodiac'){setChoosing(!sign);}window.scrollTo(0,0);}
  const freeReady=now>=state.nextFreeAt;
  const canShowFavorite=vkReady&&!isPreview&&!favoriteDone&&(state.openedCount>0||state.completedGames>0)&&supports('VKWebAppAddToFavorites');
@@ -69,7 +80,35 @@ function GameBody({state,gateway,setState,vkReady}) {
   if(await perform({type:'open',set})){setEmpty(false);if(page==='home'&&!state.seen.home)await perform({type:'seen',section:'home'});}
  }
  async function saveTo(id,target,move=false){const res=await perform({type:'save',id,collection:target,move});if(res){setSaving(null);if(res.result?.already)setMessage('Эта фраза уже в подборке.');}}
- async function share(text){const status=await sharePrediction(text);setMessage(status==='copied'?'Фраза и ссылка скопированы. Их можно отправить собеседнику.':'Копирование недоступно в этом клиенте.');}
+ async function share(text){const status=await sharePrediction(text);setMessage(status==='shared'?'Фраза и ссылка переданы в меню отправки.':status==='copied'?'Фраза и ссылка скопированы. Их можно отправить собеседнику.':status==='cancelled'?'Отправка отменена.':'Отправка и копирование недоступны в этом клиенте.');}
+ async function buy(sku){
+  if(locked.current||external||!gateway.features?.payments)return;
+  locked.current=true;setExternal(true);setPurchaseStatus(null);
+  try{
+   const result=await orderBox(sku);
+   if(['cancel','cancelled','canceled'].includes(result.status)){setPurchaseStatus('Покупка отменена.');return;}
+   if(!result.order_id){setPurchaseStatus('Результат оплаты не подтверждён. Проверьте запас и историю заказов.');return;}
+   for(let attempt=0;attempt<5;attempt++){
+    const orders=await gateway.orders();
+    const found=orders.find(x=>String(x.order_id)===String(result.order_id));
+    if(found){setState(await gateway.refresh());setPurchaseStatus(found.test?'Тестовый заказ обработан, реальный запас не изменился.':found.status==='chargeable'?purchaseReactions.trim().split('\n')[Math.floor(Math.random()*6)]: 'Заказ закрыт.');return;}
+    await new Promise(resolve=>setTimeout(resolve,1000));
+   }
+   setPurchaseStatus('Ожидаем подтверждение VK. Не повторяйте оплату, пока не проверите заказ.');
+  }catch{setPurchaseStatus('Не удалось проверить заказ. Запас изменится только после подтверждения VK.');}
+  finally{setExternal(false);locked.current=false;}
+ }
+ async function refreshOrders(){
+  setExternal(true);try{setState(await gateway.refresh());const orders=await gateway.orders();const recent=orders[0];setPurchaseStatus(recent?'Последний заказ: '+(recent.test?'тестовый, ':'')+({chargeable:'подтверждён',canceled:'отменён',refunded:'возвращён'}[recent.status]||recent.status):'Заказов пока нет.');}catch{setPurchaseStatus('Не удалось проверить заказ.');}finally{setExternal(false);}
+ }
+ async function notification(value){
+  if(!gateway.features?.notificationSettings||external)return;
+  setExternal(true);
+  try{if(await setNotificationPermission(value)){
+   setNotificationOverride(value);setMessage(value?'Разрешение получено. Оно будет сверено при следующем входе.':'Уведомления отключены.');
+   if(!value)await perform({type:'settings',notificationOptOut:true});
+  }else setMessage('Не удалось изменить разрешение в VK.');}finally{setExternal(false);}
+ }
  async function startWord(date=day){const res=await perform({type:'start-word',day:date});if(res){setSelectedDay(date);if(!state.seen.word)await perform({type:'seen',section:'word'});}}
  async function startCards(){const res=await perform({type:'start-duel',matchId:crypto.randomUUID()});if(res&&!state.seen.cards)await perform({type:'seen',section:'cards'});}
  const free=<div className="daily"><Secondary disabled={!freeReady||disabled} onClick={async()=>{if(await perform({type:'daily'})){setMessage('В запасе +1 предсказание. Следующее бесплатное — через 24 часа.');setEmpty(false);}}}>{freeReady?'Получить бесплатно +1':clock(state.nextFreeAt-now)}</Secondary><small>Раз в сутки</small></div>;
@@ -123,13 +162,13 @@ function GameBody({state,gateway,setState,vkReady}) {
     <button className="text-button" onClick={()=>setSaving(item)}>Перенести</button>
    </article>)}</>:<><Heading>Подборки</Heading><div className="collection-list">{Object.entries(COLLECTIONS).map(([key,title])=><button className="saved collection-entry" key={key} onClick={()=>setCollection(key)}><Icon id="icon-bookmark"/><span><b>{title}</b><small>{Object.keys(state.collections[key]).length} фраз{key==='time-will-tell'?' · '+state.stats.pending+' ждут проверки':''}</small></span><Icon id="icon-right"/></button>)}</div><h2>Статистика</h2><div className="stats"><div><strong>{state.stats.checked}</strong><small>Проверено</small></div><div><strong>{state.stats.hit}</strong><small>Сбылось</small></div><div><strong>{state.stats.miss}</strong><small>Мимо</small></div></div></>;
  }else if(page==='shop'){
-  scene='armchair';content=<><Heading>Магазин</Heading><p className="muted">Пополните запас предсказаний</p><div className="packages">{PACKAGES.map(p=><article key={p.id} className="package"><div><strong>{p.amount}</strong><small>предсказаний</small></div><Primary disabled title="Оплата пока не подключена">{p.votes} голос{p.votes===2?'а':'ов'}</Primary></article>)}</div><small>{anyNew?'Оплаты пока недоступны на тестовом стенде.':'Все наборы исчерпаны. Продажи приостановлены.'}</small></>;
+  scene='armchair';content=<><Heading>Магазин</Heading><p className="muted">Пополните запас предсказаний</p><div className="packages">{PACKAGES.map(p=><article key={p.id} className="package"><div><strong>{p.amount}</strong><small>предсказаний</small></div><Primary disabled={disabled||!anyNew||!gateway.features?.payments||!supports('VKWebAppShowOrderBox')} onClick={()=>buy(p.id)}>{p.votes} голос{p.votes===2?'а':'ов'}</Primary></article>)}</div><small>{!anyNew?'Все наборы исчерпаны. Продажи приостановлены.':!gateway.features?.payments?'Оплаты пока недоступны.':'Баланс пополняется после подтверждения VK.'}</small>{gateway.features?.payments&&<Secondary disabled={disabled} onClick={refreshOrders}>Проверить заказ</Secondary>}{purchaseStatus&&<p role="status">{purchaseStatus}</p>}</>;
  }else if(page==='bio'){
   content=<div className="bio"><Heading>{titles.bio}</Heading><img src={ROOT+'images/father.webp'} alt="Отец Арчибальда Коровина"/><p>{biography.trim()}</p></div>;
  }else if(page==='about'){
-  scene='garden';content=<><Heading>Об игре</Heading><p>Антигороскоп — ироничные мысли и добрые напутствия от Арчибальда Коровина. Знаки зодиака здесь — повод для шутки, а не руководство к жизни.</p><hr/><h2>Авторы</h2><p>Сведения об авторах будут добавлены.</p><h2>Документы и поддержка</h2><p>Документы и контакты поддержки готовятся.</p><hr/><h2>Музыка</h2><p>“Comfortable Mystery 4” — Kevin MacLeod (incompetech.com). <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100535" target="_blank" rel="noreferrer">Источник</a>. Изменения: эквализация, выравнивание громкости, обрезка тишины, плавное зацикливание и сжатие до 96 кбит/с.</p></>;
+  scene='garden';content=<><Heading>Об игре</Heading><p>Антигороскоп — ироничные мысли и добрые напутствия от Арчибальда Коровина. Знаки зодиака здесь — повод для шутки, а не руководство к жизни.</p><hr/><h2>Авторы</h2><p>Сведения об авторах будут добавлены.</p><h2>Документы и поддержка</h2>{gateway.legal?<p><a href={gateway.legal.agreement.url} target="_blank" rel="noreferrer">Пользовательское соглашение</a> · <a href={gateway.legal.privacy.url} target="_blank" rel="noreferrer">Политика конфиденциальности</a></p>:<p>Документы готовятся.</p>}<p>Контакты поддержки готовятся.</p><hr/><h2>Музыка</h2><p>“Comfortable Mystery 4” — Kevin MacLeod (incompetech.com). <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100535" target="_blank" rel="noreferrer">Источник</a>. Изменения: эквализация, выравнивание громкости, обрезка тишины, плавное зацикливание и сжатие до 96 кбит/с.</p></>;
  }else if(page==='settings'){
-  content=<><Heading>Настройки</Heading><div className="settings-grid"><section><h2>Звук</h2><div className="saved"><label className="setting-row">Музыка<input type="checkbox" checked={state.settings.music} disabled={disabled} onChange={e=>perform({type:'settings',music:e.target.checked})}/></label><label className="setting-row" htmlFor="volume">Громкость музыки <span>{Math.round(state.settings.volume*100)}%</span></label><input className="ak-range" id="volume" type="range" min="0" max="100" value={Math.round(state.settings.volume*100)} disabled={disabled} onChange={e=>perform({type:'settings',volume:Number(e.target.value)/100})}/></div></section><section><h2>Согласия и уведомления</h2><div className="saved"><b>Уведомления ВКонтакте</b><small>Выкл.</small><Secondary disabled>Разрешить уведомления</Secondary></div></section></div></>;
+  content=<><Heading>Настройки</Heading><div className="settings-grid"><section><h2>Звук</h2><div className="saved"><label className="setting-row">Музыка<input type="checkbox" checked={state.settings.music} disabled={disabled} onChange={e=>perform({type:'settings',music:e.target.checked})}/></label><label className="setting-row" htmlFor="volume">Громкость музыки <span>{Math.round((volume??state.settings.volume)*100)}%</span></label><input className="ak-range" id="volume" type="range" min="0" max="100" value={Math.round((volume??state.settings.volume)*100)} disabled={disabled} onChange={e=>setVolume(Number(e.target.value)/100)} onPointerUp={async e=>{const v=Number(e.currentTarget.value)/100;await perform({type:'settings',volume:v});setVolume(null);}} onKeyUp={async e=>{const v=Number(e.currentTarget.value)/100;await perform({type:'settings',volume:v});setVolume(null);}}/></div></section><section><h2>Согласия и уведомления</h2><div className="saved"><b>Уведомления ВКонтакте</b><small>{(notificationOverride??state.settings.notifications)?'Вкл.':'Выкл.'}</small><Secondary disabled={disabled||!gateway.features?.notificationSettings||!supports((notificationOverride??state.settings.notifications)?'VKWebAppDenyNotifications':'VKWebAppAllowNotifications')} onClick={()=>notification(!(notificationOverride??state.settings.notifications))}>{(notificationOverride??state.settings.notifications)?'Отключить уведомления':'Разрешить уведомления'}</Secondary></div></section></div></>;
  }
  return <div className="shell">
  <header className="header"><button className="brand" onClick={()=>go('home')}>Антигороскоп</button><nav className="desktop-nav" aria-label="Основное меню">{nav.map(n=>navButton(n))}</nav><div className="header-actions"><span className="balance" aria-label={'Запас: '+state.balance}>Запас: <b>{state.balance}</b></span>{canShowFavorite&&<button className="icon-button desktop-favorite" aria-label="Добавить в избранное" onClick={async()=>setFavoriteDone(await favorite())}><Icon id="icon-star"/></button>}<button className="icon-button" aria-label="Настройки" onClick={()=>go('settings')}><Icon id="icon-settings"/></button></div></header>
