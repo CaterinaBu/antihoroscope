@@ -26,7 +26,7 @@ systemctl is-active --quiet historical-archive.service
 systemctl is-active --quiet korovin-stage.service
 systemctl is-active --quiet nginx.service
 [[ $(awk '/^MemAvailable:/ {print $2}' /proc/meminfo) -ge 524288 ]] || { echo 'Less than 512 MiB available RAM; stop before build'; exit 1; }
-[[ $(df -Pk /tmp | awk 'END {print $4}') -ge 1048576 ]] || { echo 'Less than 1 GiB temporary disk space; stop before build'; exit 1; }
+[[ $(df -Pk /var/tmp | awk 'END {print $4}') -ge 1048576 ]] || { echo 'Less than 1 GiB available in /var/tmp; stop before build'; exit 1; }
 [[ "$(curl -fsS --max-time 4 http://127.0.0.1:4203/config)" = '{"legal":null,"available":false}' ]]
 [[ "$(getent ahostsv4 "$domain" | awk '{print $1}' | sort -u)" = "$ip" ]] || { echo 'New hostname does not resolve exclusively to expected VPS IP'; exit 1; }
 nginx -t
@@ -43,7 +43,7 @@ done
 [[ -z $(git -C "$src" status --porcelain --untracked-files=no) ]] || { echo 'Source has modified tracked files'; exit 1; }
 
 # Build without root npm, in a private disposable directory. Do not touch live Pages.
-temp=$(mktemp -d /tmp/korovin-stage-web.XXXXXX)
+temp=$(mktemp -d /var/tmp/korovin-stage-web.XXXXXX)
 new_conf=false
 new_link=false
 env_changed=false
