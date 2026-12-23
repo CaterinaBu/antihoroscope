@@ -9,7 +9,7 @@ Proposed isolation: user korovin-stage, /opt/korovin-stage/app (runtime
 read-only), root-only /etc/korovin-stage/api.env, dedicated PostgreSQL
 korovin_stage / korovin_stage_app, loopback port 4203, resource-limited
 korovin-stage.service; separate local backup directory and timer. The API
-runs with randomly generated staging-only secret, disabled legal gate,
+runs with randomly generated staging-only secret, closed legal gate,
 payments, ads and notifications, so users cannot create profiles.
 A real VK app secret is not required at this stage. Do not put it in Git,
 chat or shell history. Legal docs and consent must be ready before collecting
@@ -27,8 +27,9 @@ Commands after reviewing resource/port/software output and remote CI:
    a copy into a NEW dedicated database after verifying no collision and
    sufficient space. Never restore into Historical Archive or over stage.
 6. Confirm separate off-site backups and retention before real player data.
-7. Separately configure an approved test HTTPS origin and VK test URL when
-   legal docs, credentials and testing account are available. No public merge.
+7. Configure an isolated HTTPS origin with the legal gate closed. After legal
+   docs, credentials, test allowlist and off-site backup are ready, connect the
+   VK test URL. No public merge.
 
 Stop only the new process if needed: systemctl stop korovin-stage.service
 Disable new timer if needed: systemctl disable --now korovin-stage-backup.timer
@@ -38,3 +39,19 @@ The CI PostgreSQL 16 disposable service is NOT the Beget VPS. It verifies
 atomicity and backup/restore with synthetic data. It cannot establish actual
 VDS capacity or performance. Resource limits are conservative initial settings,
 to be checked against real service usage before any actual-user traffic.
+
+Confirmed on 23 December 2026:
+- isolated stage, disposable restore and synthetic transaction smoke passed;
+- public test origin https://korovin.83-222-25-70.sslip.io/antihoroscope/
+  responds with valid TLS and the intentionally closed legal gate;
+- both services active. Original production VK URL unchanged.
+- Certificate was issued for the staging hostname; expires 23 March 2027.
+  Automatic renewal scheduled by Certbot, actual renewal not yet verified.
+- Separate test vhost and dedicated environment origin are now installed.
+  Do NOT re-run install-stage.sh or connect-stage-https.sh.
+- connect-stage-https.sh --confirmed-https --reuse-issued-certificate
+  is ONLY for the documented pre-HTTPS rollback with matching env backup,
+  installed static files and issued certificate; not a routine deploy.
+- Before accepting real VK data: approve and publish legal documents,
+  implement and verify a test-account allowlist, configure real credentials
+  securely on the server, verify off-site backup, then test inside VK.
