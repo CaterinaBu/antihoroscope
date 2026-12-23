@@ -19,6 +19,11 @@ async function buildGateway(){
   return {
     preview:false,
     async launch(acceptance){const res=await request('/session',{launch:location.search,...acceptance});token=res.token;this.features=res.features;this.legal=res.legal;return res.state;},
+    async deleteProfile(){
+      const result=await request('/profile/delete',{confirm:true});
+      if(result.deleted!==true)throw new Error('unconfirmed');
+      token=undefined;launchPromise=undefined;active=undefined;
+    },
     async orders(){return (await request('/orders')).orders;},
     async refresh(){return (await request('/state')).state;},
     async command(command,id){return request('/command',command,id);}

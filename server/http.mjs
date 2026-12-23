@@ -57,11 +57,17 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
     const versions={agreementVersion:legal.agreement.version,privacyVersion:legal.privacy.version};
     const explicitlyAccepted=body.accepted===true&&body.agreementVersion===versions.agreementVersion&&body.privacyVersion===versions.privacyVersion;
     if(!explicitlyAccepted&&!await store.hasConsent(user.userId,legal)){respond(res,403,{code:'legal-consent-required',legal});return;}
-    const result=await store.launch(user,versions,now());respond(res,200,{...result,features:features(user.userId),legal});return;
+    const result=await store.launch(user,versions,now(),!explicitlyAccepted);respond(res,200,{...result,features:features(user.userId),legal});return;
    }
    const token=req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]+)$/)?.[1];
    const userId=await store.identify(token,now());
    if(!userId){respond(res,401,{code:'session-expired'});return;}
+   if(req.method==='POST'&&path==='/profile/delete'){
+    const body=await jsonBody(req);
+    if(body?.confirm!==true){respond(res,400,{code:'confirmation-required'});return;}
+    const deleted=await store.deleteProfile(userId,token,now());
+    respond(res,deleted?200:401,deleted?{deleted:true}:{code:'session-expired'});return;
+   }
    if(req.method==='GET'&&path==='/state'){respond(res,200,{state:await store.getView(userId,now())});return;}
    if(req.method==='POST'&&(path==='/ad/start'||path==='/ad/redeem')){
     if(!rewards){respond(res,503,{code:'reward-unavailable'});return;}

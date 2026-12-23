@@ -37,6 +37,8 @@ export async function handlePayment(db,catalog,p,config){
   // A callback may arrive after another device has exhausted the set. Honor
   // already charged valid orders instead of accepting payment without credit.
   if(!existing){
+   const archived=await tx.query('SELECT 1 FROM korovin_processed_orders WHERE test=$1 AND order_id=$2',[test,p.order_id]);
+   if(archived.rows.length)return failure('Archived order');
    const credited=p.status==='chargeable'&&!test?pack.amount:0;
    if(credited){
     state.balance+=credited;
@@ -53,7 +55,7 @@ export async function handlePayment(db,catalog,p,config){
    if(lot)lot.remaining=0;
    state.balance-=reversed;
    await tx.query('UPDATE korovin_players SET state=$2,updated_at=now() WHERE vk_user_id=$1',[playerId,JSON.stringify(state)]);
-   await tx.query('UPDATE korovin_orders SET status=$3,reversed=$4,review_needed=$5 WHERE test=$1 AND order_id=$2',[test,p.order_id,p.status,reversed,existing.credited>reversed]);
+   await tx.query('UPDATE korovin_orders SET status=$3,status_at=now(),reversed=$4,review_needed=$5 WHERE test=$1 AND order_id=$2',[test,p.order_id,p.status,reversed,existing.credited>reversed]);
   }
   // Duplicates and delayed chargeable callbacks do not re-credit a closed order.
   return ack(p.order_id,existing.receipt);

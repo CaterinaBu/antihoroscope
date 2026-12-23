@@ -28,7 +28,15 @@ function Quote({children}){return <><blockquote className="quote">{children}</bl
 function Modal({title,onClose,children}){const ref=useRef(null);useEffect(()=>{ref.current?.showModal();return()=>ref.current?.close();},[]);return <dialog ref={ref} onCancel={onClose} className="modal"><div className="heading"><h2>{title}</h2><button className="icon-button" aria-label="Закрыть" onClick={onClose}><Icon id="icon-close"/></button></div>{children}</dialog>;}
 function formatDate(day){return day?.split('-').reverse().join('.');}
 function CardGraphic({card}){const parts=card?.split(':');return <span className="card-svg" dangerouslySetInnerHTML={{__html:card?cardFaceSVG(parts[0],parts[1]):cardBackSVG()}}/>;}
-function GameBody({state,gateway,setState,vkReady}) {
+function GameBody({state,gateway,setState,vkReady,onDeleted}) {
+ const [confirmDelete,askDelete]=useState(false),[deleteError,setDeleteError]=useState('');
+ async function deleteProfile(){
+  if(locked.current)return;
+  locked.current=true;setPending(true);setDeleteError('');
+  try{await gateway.deleteProfile();onDeleted();}
+  catch{setDeleteError('Не удалось подтвердить удаление. Перезапустите игру или обратитесь в поддержку.');}
+  finally{locked.current=false;setPending(false);}
+ }
  const [welcome,setWelcome]=useState(state.showIntro===true);
  const [page,setPage]=useState('home'),[more,setMore]=useState(false),[sign,setSign]=useState(null),[choosing,setChoosing]=useState(true);
  const [collection,setCollection]=useState(null),[saving,setSaving]=useState(null),[message,setMessage]=useState(''),[empty,setEmpty]=useState(false),[react,setReact]=useState('');
@@ -167,7 +175,15 @@ function GameBody({state,gateway,setState,vkReady}) {
  }else if(page==='bio'){
   content=<div className="bio"><Heading>{titles.bio}</Heading><img src={ROOT+'images/father.webp'} alt="Отец Арчибальда Коровина"/><p>{biography.trim()}</p></div>;
  }else if(page==='about'){
-  scene='garden';content=<><Heading>Об игре</Heading><p>Антигороскоп — ироничные мысли и добрые напутствия от Арчибальда Коровина. Знаки зодиака здесь — повод для шутки, а не руководство к жизни.</p><hr/><h2>Авторы</h2><p>Сведения об авторах будут добавлены.</p><h2>Документы и поддержка</h2>{gateway.legal?<p><a href={gateway.legal.agreement.url} target="_blank" rel="noreferrer">Пользовательское соглашение</a> · <a href={gateway.legal.privacy.url} target="_blank" rel="noreferrer">Политика конфиденциальности</a></p>:<p>Документы готовятся.</p>}<p>Контакты поддержки готовятся.</p><hr/><h2>Музыка</h2><p>“Comfortable Mystery 4” — Kevin MacLeod (incompetech.com). <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100535" target="_blank" rel="noreferrer">Источник</a>. Изменения: эквализация, выравнивание громкости, обрезка тишины, плавное зацикливание и сжатие до 96 кбит/с.</p></>;
+  scene='garden';content=<><Heading>Об игре</Heading><p>Антигороскоп — ироничные мысли и добрые напутствия от Арчибальда Коровина. Знаки зодиака здесь — повод для шутки, а не руководство к жизни.</p><hr/><h2>Авторы</h2><p>Сведения об авторах будут добавлены.</p><h2>Документы и поддержка</h2>{gateway.legal?<p><a href={gateway.legal.agreement.url} target="_blank" rel="noreferrer">Пользовательское соглашение</a> · <a href={gateway.legal.privacy.url} target="_blank" rel="noreferrer">Политика конфиденциальности</a></p>:<p>Документы готовятся.</p>}<p><a href="https://vk.ru/club244478122" target="_blank" rel="noreferrer">Написать в поддержку ВКонтакте</a></p>
+  <Secondary disabled={disabled} onClick={()=>{setDeleteError('');askDelete(true);}}>Удалить игровые данные</Secondary>
+  {confirmDelete&&<Modal title="Удалить игровые данные?" onClose={()=>{if(!pending)askDelete(false);}}>
+   <p>Вы потеряете прогресс, подборки, карты и весь запас, включая купленные предсказания. Сеансы на всех устройствах завершатся. Отменить удаление нельзя.</p>
+   <p>Сведения о заказах сохранятся для сверки. Удаление не оформляет возврат.</p>
+   {deleteError&&<p role="alert">{deleteError}</p>}
+   <Secondary disabled={pending} onClick={()=>askDelete(false)}>Отмена</Secondary>
+   <Primary disabled={disabled} onClick={deleteProfile}>{pending?'Удаляем…':'Удалить безвозвратно'}</Primary>
+  </Modal>}<hr/><h2>Музыка</h2><p>“Comfortable Mystery 4” — Kevin MacLeod (incompetech.com). <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100535" target="_blank" rel="noreferrer">Источник</a>. Изменения: эквализация, выравнивание громкости, обрезка тишины, плавное зацикливание и сжатие до 96 кбит/с.</p></>;
  }else if(page==='settings'){
   content=<><Heading>Настройки</Heading><div className="settings-grid"><section><h2>Звук</h2><div className="saved"><label className="setting-row">Музыка<input type="checkbox" checked={state.settings.music} disabled={disabled} onChange={e=>perform({type:'settings',music:e.target.checked})}/></label><label className="setting-row" htmlFor="volume">Громкость музыки <span>{Math.round((volume??state.settings.volume)*100)}%</span></label><input className="ak-range" id="volume" type="range" min="0" max="100" value={Math.round((volume??state.settings.volume)*100)} disabled={disabled} onChange={e=>setVolume(Number(e.target.value)/100)} onPointerUp={async e=>{const v=Number(e.currentTarget.value)/100;await perform({type:'settings',volume:v});setVolume(null);}} onKeyUp={async e=>{const v=Number(e.currentTarget.value)/100;await perform({type:'settings',volume:v});setVolume(null);}}/></div></section><section><h2>Согласия и уведомления</h2><div className="saved"><b>Уведомления ВКонтакте</b><small>{(notificationOverride??state.settings.notifications)?'Вкл.':'Выкл.'}</small><Secondary disabled={disabled||!gateway.features?.notificationSettings||!supports((notificationOverride??state.settings.notifications)?'VKWebAppDenyNotifications':'VKWebAppAllowNotifications')} onClick={()=>notification(!(notificationOverride??state.settings.notifications))}>{(notificationOverride??state.settings.notifications)?'Отключить уведомления':'Разрешить уведомления'}</Secondary></div></section></div></>;
  }
@@ -184,9 +200,11 @@ function GameBody({state,gateway,setState,vkReady}) {
  </div>;
 }
 export default function App(){
+ const [deleted,setDeleted]=useState(false);
  const [session,setSession]=useState(null),[state,setState]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[vkReady,setVkReady]=useState(false),[legal,setLegal]=useState(null),[accepted,setAccepted]=useState(false);
  async function launch(acceptance){setLoading(true);setError('');try{const {gateway,state}=await startGateway(acceptance);setSession(gateway);setState(state);}catch(e){if(e.legal){setLegal(e.legal);setAccepted(false);}else setError(errorMessages[e.message]||'Не удалось запустить игру. Проверьте подключение к интернету.');}finally{setLoading(false);}}
  useEffect(()=>{initVK().then(setVkReady);launch();},[]);
+ if(deleted)return <main className="entry"><section><h1>Игровые данные удалены</h1><p>Можно закрыть приложение. При следующем входе потребуется снова принять документы.</p></section></main>;
  if(!state||!session)return <div className="entry"><h1>Антигороскоп</h1>{loading?<p role="status">Загрузка…</p>:legal?<><p>Перед началом ознакомьтесь с документами игры.</p><a href={legal.agreement.url} target="_blank" rel="noreferrer">Пользовательское соглашение</a><a href={legal.privacy.url} target="_blank" rel="noreferrer">Политика конфиденциальности</a><label className="setting-row"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/>Я принимаю соглашение и ознакомлен(а) с политикой</label><Primary disabled={!accepted} onClick={()=>launch({accepted:true,agreementVersion:legal.agreement.version,privacyVersion:legal.privacy.version})}>Продолжить</Primary>{error&&<p role="alert">{error}</p>}</>:<><p role="alert">{error}</p><Primary onClick={()=>launch()}>Повторить</Primary></>}</div>;
- return <GameBody state={state} gateway={session} setState={setState} vkReady={vkReady}/>;
+ return <GameBody onDeleted={()=>{setDeleted(true);setState(null);setSession(null);}} state={state} gateway={session} setState={setState} vkReady={vkReady}/>;
 }

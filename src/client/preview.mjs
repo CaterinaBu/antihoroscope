@@ -16,6 +16,7 @@ function save(state){localStorage.setItem(KEY,JSON.stringify(state));current=sta
 function view(state){return {...playerView(state),availability:Object.fromEntries(Object.keys(catalog.predictions).map(set=>[set,listUnused(state,catalog,set).length])),day:dayKeyAt(Date.now())};}
 async function lock(fn){return navigator.locks?.request ? navigator.locks.request(KEY,fn) : fn();}
 export const previewGateway={
+ async deleteProfile(){localStorage.removeItem(KEY);current=undefined;seenReceipts.clear();},
   preview:true,
   async launch(){return lock(()=>{const state=beginVisit(read()),showIntro=!state.seen.home;state.seen.home=true;save(state);seenReceipts=new Map();return {...view(current),showIntro};});},
   async refresh(){return lock(()=>view(read()));},

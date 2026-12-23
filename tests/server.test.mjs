@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {verifyLaunch} from '../server/vk-auth.mjs';
-import {openDatabase,createStore} from '../server/database.mjs';
+import {openDatabase,createStore,cleanExpired} from '../server/database.mjs';
 import {makeHttpServer} from '../server/http.mjs';
 import {executeTransaction} from '../src/game/transaction.mjs';
 import {dayKeyAt} from '../src/game/rules.mjs';
@@ -67,5 +67,30 @@ test('HTTP session requires current approved agreement; authorized operations on
   r=await fetch(base+'/state');assert.equal(r.status,401);
   r=await fetch(base+'/state',{headers:{Authorization:auth.Authorization}});assert.equal((await r.json()).state.balance,11);
   r=await post('/session',{launch:sign()});assert.equal(r.status,200);assert.equal((await r.json()).state.balance,11);
+  const other=await createStore(db,catalog).launch({userId:'456'},{agreementVersion:'test1',privacyVersion:'test1'},now);
+  assert.equal((await post('/profile/delete',{confirm:true})).status,401);
+  assert.equal((await post('/profile/delete',{},auth)).status,400);
+  await db.query("INSERT INTO korovin_orders(order_id,test,vk_user_id,sku,votes,amount,status) VALUES('789',false,'123','example',2,10,'chargeable')");
+  assert.equal((await post('/profile/delete',{confirm:true},auth)).status,200);
+  assert.equal((await post('/profile/delete',{confirm:true},auth)).status,401);
+  for(const table of ['players','legal','sessions','receipts','ad_attempts']){
+   assert.equal((await db.query("SELECT 1 FROM korovin_"+table+" WHERE vk_user_id='123'")).rows.length,0);
+  }
+  assert.equal((await db.query('SELECT vk_user_id FROM korovin_orders')).rows[0].vk_user_id,null);
+  assert.equal(await createStore(db,catalog).identify(other.token,now),'456');
+  assert.equal((await post('/session',{launch:sign()})).status,403);
  }finally{await new Promise(resolve=>server.close(resolve));await db.close();}
+});
+
+test('retention preserves open reviews, active purchases and recent orders',async()=>{
+ const db=await openDatabase({local:true});
+ try{
+  await db.migrate();
+  await db.query(`INSERT INTO korovin_players(vk_user_id,state) VALUES('123','{"paidLots":[{"orderId":"4","remaining":3}]}')`);
+  for(let id=1;id<=4;id++)await db.query(`INSERT INTO korovin_orders(order_id,test,vk_user_id,sku,votes,amount,status,review_needed,status_at)
+    VALUES($1,false,'123','example',2,10,'chargeable',$2,CASE WHEN $3 THEN now() ELSE now()-interval '4 years' END)`,[String(id),id===2,id===3]);
+  await cleanExpired(db);await cleanExpired(db);
+  assert.deepEqual((await db.query('SELECT order_id FROM korovin_orders ORDER BY order_id')).rows.map(x=>x.order_id),['2','3','4']);
+  assert.deepEqual((await db.query('SELECT order_id FROM korovin_processed_orders')).rows,[{order_id:'1'}]);
+ }finally{await db.close();}
 });

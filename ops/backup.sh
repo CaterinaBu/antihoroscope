@@ -11,5 +11,7 @@ runuser -u postgres -- pg_dump --format=custom --no-owner --no-acl --dbname=koro
 test -s "$tmp"
 pg_restore --list "$tmp" >/dev/null
 mv -- "$tmp" "$dest/korovin-stage-$stamp.dump"
-# No automatic deletion until retention policy is agreed. The local copy is not off-site disaster recovery.
+# Only this service's timestamped dumps, after a verified replacement.
+find "$dest" -maxdepth 1 -regextype posix-extended -type f \
+  -regex '.*/korovin-stage-[0-9]{8}T[0-9]{6}Z[.]dump' -mmin +10079 -delete
 echo "Backup verified: $stamp"

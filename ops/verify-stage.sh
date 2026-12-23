@@ -27,12 +27,13 @@ counts() {
   UNION ALL SELECT 'receipts=' || count(*) FROM korovin_receipts
   UNION ALL SELECT 'legal=' || count(*) FROM korovin_legal
   UNION ALL SELECT 'alerts=' || count(*) FROM korovin_content_alerts
+  UNION ALL SELECT 'processed=' || count(*) FROM korovin_processed_orders
   UNION ALL SELECT 'orders=' || count(*) FROM korovin_orders
   UNION ALL SELECT 'ad_attempts=' || count(*) FROM korovin_ad_attempts ORDER BY 1"
 }
 before=$(counts korovin_stage)
 echo "$before"
-[[ $(grep -c '=0$' <<<"$before") = 7 ]] || { echo 'Stage not empty; stop and replan without copying user data'; exit 1; }
+[[ $(grep -c '=0$' <<<"$before") = 8 ]] || { echo 'Stage not empty; stop and replan without copying user data'; exit 1; }
 backup=$(find /var/backups/korovin-stage -maxdepth 1 -type f -name 'korovin-stage-*.dump' -print | sort | tail -n 1)
 [[ -n "$backup" && -s "$backup" ]] || { echo 'No stage backup found'; exit 1; }
 pg_restore --list "$backup" >/dev/null
@@ -76,7 +77,7 @@ sql postgres 'REVOKE CONNECT ON DATABASE korovin_ci, korovin_ci_restore, korovin
 echo '=== Restore real stage backup into a disposable database ==='
 runuser -u postgres -- pg_restore --role=korovin_ci_app --no-owner --no-acl --exit-on-error -d korovin_ci_stagecopy <"$backup"
 [[ "$(counts korovin_ci_stagecopy)" = "$before" ]]
-echo 'Actual stage backup restored; counts match all seven tables.'
+echo 'Actual stage backup restored; counts match all eight tables.'
 echo '=== Synthetic concurrent operations on VDS PostgreSQL ==='
 # Copy test code to disposable directory; reuse installed read-only runtime deps.
 cp -a "$src/server" "$src/src" "$temp/"

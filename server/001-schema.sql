@@ -63,3 +63,9 @@ CREATE TABLE IF NOT EXISTS korovin_ad_attempts (
   redeemed_at timestamptz,
   provider_receipt text UNIQUE
 );
+
+-- Old rows start their retention window at migration, never retroactively.
+ALTER TABLE korovin_orders ADD COLUMN IF NOT EXISTS status_at timestamptz NOT NULL DEFAULT now();
+CREATE TABLE IF NOT EXISTS korovin_processed_orders (
+ test boolean NOT NULL, order_id text NOT NULL, PRIMARY KEY(test,order_id)
+);

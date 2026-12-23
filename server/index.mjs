@@ -21,10 +21,12 @@ const sender=createVkSender({
  serviceToken:env.REMINDERS_ENABLED==='true'?env.VK_SERVICE_TOKEN:null,
  adminToken:env.CONTENT_ALERTS_ENABLED==='true'?env.VK_ADMIN_MESSAGE_TOKEN:null,adminId:env.VK_ADMIN_USER_ID
 });
-let working=false;
+let working=false, nextCleanup=0;
+import {cleanExpired} from './database.mjs';
 const timer=setInterval(async()=>{if(working)return;working=true;try{
+ if(Date.now()>=nextCleanup){await cleanExpired(database);nextCleanup=Date.now()+3600000;}
  if(sender.reminder||sender.admin)await runNotifications(database,sender);
- await database.query('DELETE FROM korovin_sessions WHERE expires_at<now()');
+
 }catch{console.error('Korovin maintenance failure');}finally{working=false;}},60000);
 timer.unref();
 for(const event of ['SIGTERM','SIGINT'])process.on(event,()=>server.close(async()=>{clearInterval(timer);await database.close();process.exit(0);}));

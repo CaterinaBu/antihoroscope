@@ -37,9 +37,13 @@ export function createStore(db,catalog){
   async hasConsent(userId,legal){
    const {rows}=await db.query('SELECT 1 FROM korovin_legal WHERE vk_user_id=$1 AND agreement_version=$2 AND privacy_version=$3',[userId,legal.agreement.version,legal.privacy.version]);return rows.length>0;
   },
-  async launch(user,legal,now){
+  async launch(user,legal,now,requireExisting=false){
    const token=randomBytes(32).toString('base64url');
    return db.transaction(async tx=>{
+    if(requireExisting){
+     const old=await tx.query('SELECT 1 FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[user.userId]);
+     if(!old.rows.length)throw Object.assign(new Error('session-expired'),{status:401});
+    }
     await tx.query('INSERT INTO korovin_players(vk_user_id,state) VALUES($1,$2) ON CONFLICT DO NOTHING',[user.userId,JSON.stringify(newPlayer())]);
     const {rows:[p]}=await tx.query('SELECT state FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[user.userId]);
     const state=beginVisit(p.state),showIntro=!state.seen.home;state.seen.home=true;state.settings.notifications=user.notifications===true&&(!state.notificationOptOutAt||Number(user.signedAt)>state.notificationOptOutAt);
@@ -48,6 +52,16 @@ export function createStore(db,catalog){
     // Only store a hash, never the bearer token itself; no VK account profile.
     await tx.query('INSERT INTO korovin_sessions(token_hash,vk_user_id,expires_at) VALUES($1,$2,$3)',[tokenHash(token),user.userId,new Date(now+12*3600*1000)]);
     return {token,state:{...apiView(state,catalog,now),showIntro}};
+   });
+  },
+  async deleteProfile(userId,token,now){
+   return db.transaction(async tx=>{
+    // Lock the profile first, then re-check this session under that lock.
+    await tx.query('SELECT 1 FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[userId]);
+    const valid=await tx.query('SELECT 1 FROM korovin_sessions WHERE vk_user_id=$1 AND token_hash=$2 AND expires_at>$3',[userId,tokenHash(token),new Date(now)]);
+    if(!valid.rows.length)return false;
+    await tx.query('DELETE FROM korovin_players WHERE vk_user_id=$1',[userId]);
+    return true;
    });
   },
   async identify(token,now){
@@ -78,4 +92,24 @@ export function createStore(db,catalog){
    });
   }
  };
+}
+
+// Remove completed order details, preserving only a replay guard. A purchase
+// with spendable units or an unresolved review is still active.
+export async function cleanExpired(db){
+ await db.transaction(async tx=>{
+  await tx.query('DELETE FROM korovin_sessions WHERE expires_at<=now()');
+  await tx.query("DELETE FROM korovin_ad_attempts WHERE expires_at < now()-interval '30 days' AND redeemed_at IS NULL");
+  await tx.query(`WITH expired AS (
+    DELETE FROM korovin_orders o
+    WHERE NOT review_needed AND status_at < now()-interval '3 years'
+      AND NOT EXISTS (
+       SELECT 1 FROM korovin_players p,
+       LATERAL jsonb_array_elements(p.state->'paidLots') lot
+       WHERE p.vk_user_id=o.vk_user_id AND lot->>'orderId'=o.order_id
+       AND (lot->>'remaining')::integer>0 AND NOT o.test AND o.status='chargeable'
+      )
+    RETURNING test,order_id
+   ) INSERT INTO korovin_processed_orders SELECT test,order_id FROM expired ON CONFLICT DO NOTHING`);
+ });
 }
