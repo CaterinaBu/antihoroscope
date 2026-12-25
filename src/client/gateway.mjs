@@ -25,6 +25,8 @@ async function buildGateway(){
       token=undefined;launchPromise=undefined;active=undefined;
     },
     async orders(){return (await request('/orders')).orders;},
+    async startAd(set){return (await request('/ad/start',{set})).attempt;},
+    async redeemAd(attempt,proof){return (await request('/ad/redeem',{attempt,proof})).state;},
     async refresh(){return (await request('/state')).state;},
     async command(command,id){return request('/command',command,id);}
   };

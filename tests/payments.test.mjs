@@ -46,3 +46,25 @@ test('VK signed payment: credit exactly once, use free first, reverse only unuse
   assert.equal((await db.query('SELECT count(*) AS total FROM korovin_orders')).rows[0].total,3);
  }finally{await db.close();}
 });
+
+test('isolated test-purchase credit and refund, rejects live/non-test recipient and duplicate credit',async()=>{
+ const db=await openDatabase({local:true});
+ try{
+  const store=createStore(db,catalog);
+  await store.launch({userId:'123'},{agreementVersion:'v1',privacyVersion:'v1'},now);
+  await store.launch({userId:'456'},{agreementVersion:'v1',privacyVersion:'v1'},now);
+  const testConfig={...config,mode:'test',testUser:'123',testCredit:true};
+  const callback=p=>handlePayment(db,catalog,p,testConfig);
+  assert.ok((await callback(signed())).error);
+  assert.ok((await callback(signed({user_id:'456',receiver_id:'456',notification_type:'order_status_change_test'}))).error);
+  const payment=signed({order_id:'201',notification_type:'order_status_change_test'});
+  const [a,b]=await Promise.all([callback(payment),callback(payment)]);assert.deepEqual(a,b);assert.ok(a.response);
+  assert.equal((await store.getView('123',now)).balance,20);
+  assert.equal((await store.getView('456',now)).balance,10);
+  for(let i=0;i<13;i++)await executeTransaction(store,'123','test-order-'+i,{type:'open',set:'base'},{catalog,now,rng:()=>0});
+  await callback(signed({order_id:'201',notification_type:'order_status_change_test',status:'refunded'}));
+  assert.equal((await store.getView('123',now)).balance,0);
+  assert.deepEqual((await db.query("SELECT test,credited,reversed,review_needed FROM korovin_orders WHERE order_id='201'")).rows,[{test:true,credited:10,reversed:7,review_needed:true}]);
+  await callback(payment);assert.equal((await store.getView('123',now)).balance,0);
+ }finally{await db.close();}
+});

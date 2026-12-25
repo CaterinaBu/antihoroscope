@@ -39,7 +39,7 @@ export async function handlePayment(db,catalog,p,config){
   if(!existing){
    const archived=await tx.query('SELECT 1 FROM korovin_processed_orders WHERE test=$1 AND order_id=$2',[test,p.order_id]);
    if(archived.rows.length)return failure('Archived order');
-   const credited=p.status==='chargeable'&&!test?pack.amount:0;
+   const credited=p.status==='chargeable'&&(!test||config.testCredit===true)?pack.amount:0;
    if(credited){
     state.balance+=credited;
     (state.paidLots??=[]).push({orderId:p.order_id,remaining:credited});

@@ -205,3 +205,31 @@ separate test-payment work still requires intentionally scoped mode.
 Deploy the changed release while the stage is empty; run the updated
 --confirmed-verified-vk command only after the S3 uploader has finished.
 Actual VK launch inside the test group remains to be checked.
+
+25 December: ab5fb11 VK TEST SERVER READY, actual owner VK entry
+confirmed after developer URL setup. Stage can now contain personal data.
+Do NOT use the empty update or empty-stage verification against it.
+For a schema-identical release with integrations still off:
+  bash ops/update-stage.sh --confirmed-populated-stage-update
+Closes only the stage API briefly; creates and verifies a fresh regular
+local dump and encrypted S3 copy while stopped, confirms unchanged row
+counts before starting the new runtime. Backup retention remains 7 days.
+Does not store actual profile data in a release rollback directory.
+Legal PDFs and schema must be byte-identical; no database rollback or
+automatic deletion, no nginx or Archive changes. A future change of schema
+or already-enabled external settings requires a separately reviewed plan.
+After a successful deployment, enable:
+  bash ops/enable-stage-integrations.sh --confirmed-ad-permissions
+Allows banner, native rewarded VK ads with test-only client result credit,
+and permission UI. No income or server-signed ad receipt claimed.
+Separate optional modes (only after confirming external VK configuration):
+  --confirmed-test-payment (asks numeric VK test payment recipient only)
+  --confirmed-test-reminder (asks one test recipient and hidden app service token)
+  --confirmed-test-alert (asks administrator ID and hidden message token)
+Payment callback stage URL: https://korovin.83-222-25-70.sslip.io/api/vk/payment
+Do NOT replace an existing live callback without a separate plan.
+VK test purchases credit only the separate stage balance; production
+payments are forbidden there. All signed users can still play. Stay
+in stage; test reward receipt is not provider-verified and should never
+enable production credits. All real ads/payment/message deliveries and
+actual populated deployment still require VK/VDS verification.

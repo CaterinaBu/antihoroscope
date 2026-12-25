@@ -30,13 +30,13 @@ export function createVkSender({serviceToken,adminToken,adminId,fetcher=fetch}){
   }:null
  };
 }
-export async function runNotifications(db,sender,now=Date.now()){
+export async function runNotifications(db,sender,now=Date.now(),{reminderUserId}={}){
  const stamp=new Date(now),cutoff=new Date(now-3*DAY_MS);
  let sent=0,alerts=0;
  if(sender.reminder){
   const {rows}=await db.query(`SELECT vk_user_id FROM korovin_players WHERE last_visit <= $1
    AND (last_reminder_attempt IS NULL OR last_reminder_attempt < last_visit)
-   AND state->'settings'->>'notifications'='true' LIMIT 100`,[cutoff]);
+   AND state->'settings'->>'notifications'='true' AND ($2::text IS NULL OR vk_user_id=$2) LIMIT 100`,[cutoff,reminderUserId??null]);
   for(const {vk_user_id:id} of rows){
    // Reserve once before delivery. Ambiguous network failure must not spam.
    const visit=await db.transaction(async tx=>{

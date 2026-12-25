@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef} from 'react';
 import {startGateway} from './client/gateway.mjs';
-import {initVK,supports,favorite,sharePrediction,orderBox,setNotificationPermission,showBanner,hideBanner} from './client/bridge.mjs';
+import {initVK,supports,favorite,sharePrediction,orderBox,setNotificationPermission,showBanner,hideBanner,checkRewardAd,showRewardAd} from './client/bridge.mjs';
 import {useMusic} from './client/useMusic.js';
 import {ALPHABET,COLLECTIONS,PACKAGES,DAY_MS,dayKeyAt,normalizeLetter} from './game/rules.mjs';
 import {flowerSVG,cardFaceSVG,cardBackSVG} from './graphics/game-graphics.mjs';
@@ -43,6 +43,7 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
  const [pending,setPending]=useState(false),[retry,setRetry]=useState(null),[now,setNow]=useState(Date.now()),[selectedDay,setSelectedDay]=useState(null);
  const [favoriteDone,setFavoriteDone]=useState(false),[external,setExternal]=useState(false),[notificationOverride,setNotificationOverride]=useState(null),[purchaseStatus,setPurchaseStatus]=useState(null);
  const [volume,setVolume]=useState(null);const locked=useRef(false);
+ const [adAvailable,setAdAvailable]=useState(false),[rewardRetry,setRewardRetry]=useState(null);
  const day=dayKeyAt(now), isPreview=gateway.preview;
  useMusic({...state.settings,volume:volume??state.settings.volume},external);
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[]);
@@ -64,7 +65,7 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
   }finally{locked.current=false;setPending(false);}
  }
  const disabled=pending||!!retry||external;
- const bannerEligible=gateway.features?.banner&&vkReady&&page==='home'&&(state.openedCount>=2||state.completedGames>=1);
+ const bannerEligible=gateway.features?.banner&&vkReady&&page==='home'&&!more&&!saving&&!confirmDelete&&!external&&(state.openedCount>=2||state.completedGames>=1);
  useEffect(()=>{
   if(!bannerEligible)return;
   let stopped=false;let sequence=Promise.resolve();
@@ -82,6 +83,34 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
  const dayParty=state.words[selectedDay||day];
  const previousDay=Object.keys(state.words).sort().reverse().find(d=>d!==day&&state.words[d].status==='playing');
  const isWordAvailable=state.words[day]?.status!=='won'&&state.words[day]?.status!=='lost';
+ const canCheckAd=!!(gateway.features?.rewardTest&&vkReady&&empty&&state.balance===0&&set&&state.availability?.[set]&&!rewardRetry);
+ useEffect(()=>{
+  let active=true;setAdAvailable(false);
+  if(canCheckAd)checkRewardAd().then(result=>{if(active)setAdAvailable(result);});
+  return()=>{active=false;};
+ },[canCheckAd,set]);
+ async function redeemReward(attempt){
+  if(locked.current||external||!gateway.features?.rewardTest)return;
+  locked.current=true;setExternal(true);setMessage('');
+  let completed=attempt;
+  try{
+   if(!completed){
+    if(!adAvailable||state.balance!==0||!set)return;
+    if(!await checkRewardAd()){setAdAvailable(false);setMessage('Реклама сейчас недоступна.');return;}
+    completed=await gateway.startAd(set);
+    if(!completed||!await showRewardAd()){setAdAvailable(false);setMessage('Просмотр не завершён. Предсказание не начислено.');return;}
+    // Keep only the exact completed attempt for a lost response, not a new ad.
+    setRewardRetry(completed);
+   }
+   const fresh=await gateway.redeemAd(completed,{kind:'stage-vk-bridge',result:true});
+   setState(fresh);setRewardRetry(null);setEmpty(false);setMessage('В запасе +1 предсказание.');
+  }catch(err){
+   if(err?.message==='reward-unconfirmed'||err?.message==='reward-unavailable'){
+    setRewardRetry(null);setMessage('Начисление не подтверждено. Проверьте запас.');
+   }else setMessage('Не удалось проверить начисление. Повторите проверку, не запуская новый ролик.');
+  }finally{locked.current=false;setExternal(false);}
+ }
+
  async function openPrediction(){
   if(!set)return;
   if(!state.availability?.[set]){setMessage(errorMessages['set-exhausted']);return;}
@@ -100,7 +129,7 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
    for(let attempt=0;attempt<5;attempt++){
     const orders=await gateway.orders();
     const found=orders.find(x=>String(x.order_id)===String(result.order_id));
-    if(found){setState(await gateway.refresh());setPurchaseStatus(found.test?'Тестовый заказ обработан, реальный запас не изменился.':found.status==='chargeable'?purchaseReactions.trim().split('\n')[Math.floor(Math.random()*6)]: 'Заказ закрыт.');return;}
+    if(found){setState(await gateway.refresh());setPurchaseStatus(found.test?found.status==='chargeable'&&found.credited>0?'Тестовый заказ подтверждён. В тестовом запасе +'+found.credited+' предсказаний.':'Тестовый заказ обработан.':found.status==='chargeable'?purchaseReactions.trim().split('\n')[Math.floor(Math.random()*6)]: 'Заказ закрыт.');return;}
     await new Promise(resolve=>setTimeout(resolve,1000));
    }
    setPurchaseStatus('Ожидаем подтверждение VK. Не повторяйте оплату, пока не проверите заказ.');
@@ -129,7 +158,7 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
   if(zodiac&&choosing&&!empty){
    content=<><Heading>По знакам зодиака</Heading><p className="muted">{chooseSign.trim()}</p><div className="zodiac-grid">{signs.map(s=><button key={s.id} className="ak-zodiac" aria-pressed={sign===s.label} onClick={()=>setSign(s.label)}><Icon id={s.id}/><span>{s.label}</span></button>)}</div><Primary disabled={!sign||disabled} onClick={async()=>{if(!sign)return;setChoosing(false);await openPrediction();}}>Получить предсказание</Primary>{sign&&<small>Выбран знак: {sign}</small>}</>;
   }else if(empty){
-   content=<><Heading action={zodiac?<Secondary onClick={()=>{setChoosing(true);setEmpty(false);}}>Изменить знак</Secondary>:free}>{zodiac?sign:'Запас закончился'}</Heading>{zodiac&&<h2>Запас закончился</h2>}<p>{isWordAvailable?'Сегодня ещё можно сыграть в «Слово-оберег дня».':'Слово дня уже разгадано или открыто. Можно вернуться к подборкам или сыграть в карты.'}</p>{isWordAvailable&&<Primary onClick={()=>go('word')}>Сыграть в слово дня</Primary>}<Secondary onClick={()=>go('cards')}>Карточный поединок</Secondary>{anyNew&&<Secondary onClick={()=>go('shop')}>В магазин</Secondary>}<hr/><small>{freeReady?'Бесплатное предсказание доступно на Главной.':'Следующее бесплатное — через '+clock(state.nextFreeAt-now)}</small></>;
+   content=<><Heading action={zodiac?<Secondary onClick={()=>{setChoosing(true);setEmpty(false);}}>Изменить знак</Secondary>:free}>{zodiac?sign:'Запас закончился'}</Heading>{zodiac&&<h2>Запас закончился</h2>}<p>{isWordAvailable?'Сегодня ещё можно сыграть в «Слово-оберег дня».':'Слово дня уже разгадано или открыто. Можно вернуться к подборкам или сыграть в карты.'}</p>{isWordAvailable&&<Primary onClick={()=>go('word')}>Сыграть в слово дня</Primary>}<Secondary onClick={()=>go('cards')}>Карточный поединок</Secondary>{adAvailable&&state.balance===0&&!rewardRetry&&<Primary disabled={disabled} onClick={()=>redeemReward()}>Посмотреть рекламу · +1 предсказание</Primary>}{rewardRetry&&<Secondary disabled={disabled} onClick={()=>redeemReward(rewardRetry)}>Проверить начисление за рекламу</Secondary>}{anyNew&&<Secondary onClick={()=>go('shop')}>В магазин</Secondary>}<hr/><small>{freeReady?'Бесплатное предсказание доступно на Главной.':'Следующее бесплатное — через '+clock(state.nextFreeAt-now)}</small></>;
   }else{
    content=<><Heading action={zodiac?<Secondary onClick={()=>setChoosing(true)}>Изменить знак</Secondary>:free}>{zodiac?sign:titles.home}</Heading>
     {quote?<Quote>{quote.text}</Quote>:!zodiac&&welcome?<Quote>{intro.trim()}</Quote>:<p className="quote prompt">Откройте предсказание.</p>}
@@ -171,7 +200,7 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
     <button className="text-button" onClick={()=>setSaving(item)}>Перенести</button>
    </article>)}</>:<><Heading>Подборки</Heading><div className="collection-list">{Object.entries(COLLECTIONS).map(([key,title])=><button className="saved collection-entry" key={key} onClick={()=>setCollection(key)}><Icon id="icon-bookmark"/><span><b>{title}</b><small>{Object.keys(state.collections[key]).length} фраз{key==='time-will-tell'?' · '+state.stats.pending+' ждут проверки':''}</small></span><Icon id="icon-right"/></button>)}</div><h2>Статистика</h2><div className="stats"><div><strong>{state.stats.checked}</strong><small>Проверено</small></div><div><strong>{state.stats.hit}</strong><small>Сбылось</small></div><div><strong>{state.stats.miss}</strong><small>Мимо</small></div></div></>;
  }else if(page==='shop'){
-  scene='armchair';content=<><Heading>Магазин</Heading><p className="muted">Пополните запас предсказаний</p><div className="packages">{PACKAGES.map(p=><article key={p.id} className="package"><div><strong>{p.amount}</strong><small>предсказаний</small></div><Primary disabled={disabled||!anyNew||!gateway.features?.payments||!supports('VKWebAppShowOrderBox')} onClick={()=>buy(p.id)}>{p.votes} голос{p.votes===2?'а':'ов'}</Primary></article>)}</div><small>{!anyNew?'Все наборы исчерпаны. Продажи приостановлены.':!gateway.features?.payments?'Оплаты пока недоступны.':'Баланс пополняется после подтверждения VK.'}</small>{gateway.features?.payments&&<Secondary disabled={disabled} onClick={refreshOrders}>Проверить заказ</Secondary>}{purchaseStatus&&<p role="status">{purchaseStatus}</p>}</>;
+  scene='armchair';content=<><Heading>Магазин</Heading><p className="muted">Пополните запас предсказаний</p>{gateway.features?.paymentTest&&<p className="muted">Тестовые покупки. Не подтверждайте списание реальных голосов.</p>}<div className="packages">{PACKAGES.map(p=><article key={p.id} className="package"><div><strong>{p.amount}</strong><small>предсказаний</small></div><Primary disabled={disabled||!anyNew||!gateway.features?.payments||!supports('VKWebAppShowOrderBox')} onClick={()=>buy(p.id)}>{p.votes} голос{p.votes===2?'а':'ов'}</Primary></article>)}</div><small>{!anyNew?'Все наборы исчерпаны. Продажи приостановлены.':!gateway.features?.payments?'Оплаты пока недоступны.':'Баланс пополняется после подтверждения VK.'}</small>{gateway.features?.payments&&<Secondary disabled={disabled} onClick={refreshOrders}>Проверить заказ</Secondary>}{purchaseStatus&&<p role="status">{purchaseStatus}</p>}</>;
  }else if(page==='bio'){
   content=<div className="bio"><Heading>{titles.bio}</Heading><img src={ROOT+'images/father.webp'} alt="Отец Арчибальда Коровина"/><p>{biography.trim()}</p></div>;
  }else if(page==='about'){

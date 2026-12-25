@@ -32,7 +32,7 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
  if(legal&&typeof config.recordDeletion!=='function')throw Error('Legal gate requires a deletion journal');
  const rewards=createRewards(database,catalog,config.verifyReward);
  const payment={appId:config.appId,secret:config.secret,...config.payment};
- const features=id=>({payments:!!paymentEnabled(payment,id),reward:!!rewards,banner:config.bannerEnabled===true,notificationSettings:config.notificationSettings===true});
+ const features=id=>({payments:!!paymentEnabled(payment,id),reward:!!rewards,banner:config.bannerEnabled===true,notificationSettings:config.notificationSettings===true,...(config.stageReward?{rewardTest:true}:{}),...(payment.mode==='test'&&paymentEnabled(payment,id)?{paymentTest:true}:{})});
  const allowedOrigins=new Set(config.origins??[]);
  const testers=config.testUserIds===undefined?null:new Set(config.testUserIds);
  const permitted=id=>testers===null||testers.has(id);
@@ -81,10 +81,10 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
     if(!rewards){respond(res,503,{code:'reward-unavailable'});return;}
     const body=await jsonBody(req);
     if(path==='/ad/start'){
-     const attempt=await rewards.start(userId,body.set,now());
+     const attempt=await rewards.start(userId,body.set,now(),token);
      respond(res,attempt?200:409,attempt?{attempt}:{code:'reward-unavailable'});return;
     }
-    const awarded=await rewards.redeem(userId,body.attempt,body.proof,now());
+    const awarded=await rewards.redeem(userId,body.attempt,body.proof,now(),token);
     respond(res,awarded?200:409,awarded?{state:await authorizedStore.getView(userId,now())}:{code:'reward-unconfirmed'});return;
    }
    if(req.method==='GET'&&path==='/orders'){

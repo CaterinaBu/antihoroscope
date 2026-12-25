@@ -33,3 +33,13 @@ export async function showBanner(location){
  try{return (await bridge.send('VKWebAppShowBannerAd',{banner_location:location,layout_type:'resize',can_close:true})).result===true;}catch{return false;}
 }
 export async function hideBanner(){if(supports('VKWebAppHideBannerAd'))try{await bridge.send('VKWebAppHideBannerAd');}catch{}}
+
+// Availability and successful completion are separate VK Bridge operations.
+export async function checkRewardAd(){
+ if(!supports('VKWebAppCheckNativeAds')||!supports('VKWebAppShowNativeAds'))return false;
+ try{return (await bridge.send('VKWebAppCheckNativeAds',{ad_format:'reward'})).result===true;}catch{return false;}
+}
+export async function showRewardAd(){
+ if(!supports('VKWebAppShowNativeAds'))return false;
+ try{return (await bridge.send('VKWebAppShowNativeAds',{ad_format:'reward'})).result===true;}catch{return false;}
+}

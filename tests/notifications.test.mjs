@@ -31,3 +31,17 @@ test('VK sender uses explicit token and checks returned user/message IDs; no tok
  assert.equal(await sender.admin({set_name:'base',set_size:1000,threshold:800}),true);
  assert.equal(calls[0].body.user_id,'123');assert.equal(calls[1].body.peer_id,'456');assert.equal(createVkSender({}).admin,null);
 });
+
+
+test('staging reminder target does not touch other eligible users',async()=>{
+ const db=await openDatabase({local:true});
+ try{
+  const state=newPlayer();state.openedCount=1;state.settings.notifications=true;
+  for(const id of ['123','456'])await db.query('INSERT INTO korovin_players(vk_user_id,state,last_visit) VALUES($1,$2,$3)',[id,JSON.stringify(state),new Date(now-3*DAY_MS)]);
+  const calls=[];
+  const sender={reminder:async id=>{calls.push(id);return true;}};
+  assert.deepEqual(await runNotifications(db,sender,now,{reminderUserId:'123'}),{sent:1,alerts:0});
+  assert.deepEqual(calls,['123']);
+  assert.equal((await db.query("SELECT last_reminder_attempt FROM korovin_players WHERE vk_user_id='456'")).rows[0].last_reminder_attempt,null);
+ }finally{await db.close();}
+});
