@@ -51,6 +51,9 @@ jobs:
           CREATE DATABASE korovin_ci_restore OWNER korovin_ci_app;
           REVOKE CONNECT ON DATABASE korovin_ci FROM PUBLIC;
           REVOKE CONNECT ON DATABASE korovin_ci_restore FROM PUBLIC;
+          CREATE ROLE korovin_ci_load_app LOGIN PASSWORD 'ci-only-load-password' NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 10;
+          CREATE DATABASE korovin_ci_load OWNER korovin_ci_load_app;
+          REVOKE CONNECT ON DATABASE korovin_ci_load FROM PUBLIC;
           SQL
       - name: Real PostgreSQL concurrent HTTP integration
         env:
@@ -78,3 +81,7 @@ jobs:
           KOROVIN_TEST_JOURNAL_FILE: ${{ runner.temp }}/korovin-ci-journal
           KOROVIN_TEST_DATABASE_URL: postgresql://korovin_ci_app:ci-only-app-password@127.0.0.1:5432/korovin_ci_restore
         run: node scripts/postgres-integration.mjs --reconcile-deletion
+      - name: Bounded isolated HTTP capacity rehearsal
+        env:
+          KOROVIN_LOAD_DATABASE_URL: postgresql://korovin_ci_load_app:ci-only-load-password@127.0.0.1:5432/korovin_ci_load
+        run: node scripts/stage-capacity.mjs

@@ -157,3 +157,28 @@ be reconciled and must not be silently migrated. If successful, remove the
 temporary recovery key from VDS after review, keeping verified offline copy.
 Verify remaining profile/order/credit state before any separately authorized
 cutover. Actual nonempty remote restore/cutover has not yet been performed.
+
+25 December: 80021f1 update, journal install and full verification PASSED
+on VDS. Real S3 marker reconciliation removed 1 deleted generation, then
+0 after re-registration, unrelated profile/order retained. Both services
+active, all eight stage tables remain empty. No actual VK users.
+Closed VK setup after approval only:
+- publish approved *versioned*, not draft, PDFs in stage public/legal/
+  (agreement-<version>.pdf and privacy-<version>.pdf), deploy via reviewed
+  empty-stage update. Ensure RKN operator notification covers game and
+  check changes to information previously notified. No live URL switch.
+- bash ops/enable-closed-vk.sh --confirmed-closed-vk <agreement-version> <agreement-sha256> <privacy-version> <privacy-sha256>
+  Prompts for numeric test IDs and protected key in SSH only, verifies
+  exact HTTPS documents, independent journal, backup receipt, empty stage,
+  restricts access to explicit users and keeps other integrations off.
+  Extends timeout of own stage proxy to 50s (client deletion timeout 55s,
+  journal client timeout 45s). Rollbacks only own files on failure.
+  Synthetic signature test does not establish actual VK authentication.
+- Only after server verification configure a separate test group with stage
+  HTTPS URL, not existing production URL/settings. Begin with the owner
+  only; obtain separate acceptance for adding any more testers.
+Before opening closed VK access: bash ops/verify-stage-capacity.sh --confirmed-bounded-load
+while stage is empty and closed. Short separate API and DB, synthetic
+35 players/280 requests, concurrency 5/10/20; 175 unique opens, no real
+VK/S3, constrained transient service. Results not full production load
+benchmark. Abort if less than 768 MiB available memory.
