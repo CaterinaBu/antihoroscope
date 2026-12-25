@@ -51,6 +51,9 @@ while IFS= read -r name; do
     rotated=$((rotated+1))
   fi
 done < "$temp/objects"
+if [[ -x "$src/journal-remote.sh" ]]; then
+  bash "$src/journal-remote.sh" rotate
+fi
 echo "Encrypted backup uploaded and byte-verified: $object"
 echo "Anonymous access denied (HTTP $anon). Expired own encrypted dumps removed: $rotated."
 echo 'OFFSITE UPLOAD PASSED'

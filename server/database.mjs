@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import {newPlayer,beginVisit,listUnused,playerView,dayKeyAt} from '../src/game/rules.mjs';
 import {tokenHash} from './vk-auth.mjs';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createHash} from 'node:crypto';
 const schema=await readFile(new URL('./001-schema.sql',import.meta.url),'utf8');
 export async function openDatabase({url,local=false,expectedDatabase,expectedRole}={}){
  let database;
@@ -72,12 +72,20 @@ export function createStore(db,catalog,session){
     return {token,state:{...apiView(state,catalog,now),showIntro}};
    });
   },
-  async deleteProfile(userId,token,now){
+  async deleteProfile(userId,token,now,recordDeletion){
    return db.transaction(async tx=>{
     // Lock the profile first, then re-check this session under that lock.
-    await tx.query('SELECT 1 FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[userId]);
+    const {rows:[profile]}=await tx.query('SELECT profile_generation FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[userId]);
+    if(!profile)return false;
     const valid=await tx.query('SELECT 1 FROM korovin_sessions WHERE vk_user_id=$1 AND token_hash=$2 AND expires_at>$3',[userId,tokenHash(token),new Date(now)]);
     if(!valid.rows.length)return false;
+    // The confirmed deletion intent must survive a loss of this entire VDS.
+    // Never acknowledge the SQL deletion if the independent journal cannot
+    // confirm its marker. A verified marker followed by a SQL failure remains
+    // a confirmed intent for recovery; a retry is idempotent for this generation.
+    if(typeof recordDeletion!=='function')throw Object.assign(Error('deletion-journal-unavailable'),{status:503});
+    try{await recordDeletion(createHash('sha256').update(profile.profile_generation).digest('hex'));}
+    catch{throw Object.assign(Error('deletion-journal-unavailable'),{status:503});}
     await tx.query('DELETE FROM korovin_players WHERE vk_user_id=$1',[userId]);
     return true;
    });
@@ -134,5 +142,18 @@ export async function cleanExpired(db){
       )
     RETURNING test,order_id
    ) INSERT INTO korovin_processed_orders SELECT test,order_id FROM expired ON CONFLICT DO NOTHING`);
+ });
+}
+
+// Recovery helper for an OFFLINE disposable database, with a validated
+// complete journal export. The operator must verify snapshot age separately.
+// The random profile generation (not VK ID) is the identity being removed.
+export async function reconcileDeletionMarkers(db,digests){
+ if(!Array.isArray(digests)||digests.some(d=>typeof d!=='string'||!/^[a-f0-9]{64}$/.test(d)))throw Error('Invalid deletion markers');
+ return db.transaction(async tx=>{
+  const {rows}=await tx.query(`DELETE FROM korovin_players
+   WHERE encode(sha256(convert_to(profile_generation::text,'UTF8')),'hex')=ANY($1::text[])
+   RETURNING 1`,[[...new Set(digests)]]);
+  return rows.length;
  });
 }

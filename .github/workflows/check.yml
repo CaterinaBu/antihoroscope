@@ -70,9 +70,11 @@ jobs:
         run: node scripts/postgres-integration.mjs --verify-restore
       - name: Verify deletion, retention, and isolation on real PostgreSQL
         env:
+          KOROVIN_TEST_JOURNAL_FILE: ${{ runner.temp }}/korovin-ci-journal
           KOROVIN_TEST_DATABASE_URL: postgresql://korovin_ci_app:ci-only-app-password@127.0.0.1:5432/korovin_ci
         run: node scripts/postgres-integration.mjs --verify-deletion
       - name: Reapply confirmed deletion to pre-deletion restored copy
         env:
+          KOROVIN_TEST_JOURNAL_FILE: ${{ runner.temp }}/korovin-ci-journal
           KOROVIN_TEST_DATABASE_URL: postgresql://korovin_ci_app:ci-only-app-password@127.0.0.1:5432/korovin_ci_restore
         run: node scripts/postgres-integration.mjs --reconcile-deletion

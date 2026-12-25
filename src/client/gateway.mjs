@@ -5,7 +5,7 @@ let launchPromise;
 let token;
 async function request(route,body,requestId){
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),12000);
+  const timeout=setTimeout(()=>controller.abort(),route==='/profile/delete'?55000:12000);
   try{
     const response=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(requestId?{'Idempotency-Key':requestId}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),signal:controller.signal,cache:'no-store'});
     const data=await response.json().catch(()=>({}));

@@ -12,6 +12,7 @@ done
 systemctl is-active --quiet historical-archive.service
 systemctl is-active --quiet korovin-stage.service
 systemctl is-active --quiet korovin-stage-backup.timer
+systemctl is-active --quiet korovin-stage-deletion.service
 echo '=== VDS API and services ==='
 curl -fsS --max-time 5 http://127.0.0.1:4203/health; echo
 curl -fsS --max-time 5 http://127.0.0.1:4203/ready; echo
@@ -87,7 +88,7 @@ cp -a "$src/server" "$src/src" "$temp/"
 mkdir "$temp/scripts"
 cp "$src/scripts/postgres-integration.mjs" "$temp/scripts/"
 ln -s /opt/korovin-stage/app/node_modules "$temp/node_modules"
-printf 'export KOROVIN_TEST_DATABASE_URL=postgresql://korovin_ci_app:%s@127.0.0.1:5432/korovin_ci\n' "$password" >"$temp/test.env"
+printf 'export KOROVIN_TEST_JOURNAL_SOCKET=/run/korovin-stage-deletion/journal.sock\nexport KOROVIN_TEST_DATABASE_URL=postgresql://korovin_ci_app:%s@127.0.0.1:5432/korovin_ci\n' "$password" >"$temp/test.env"
 printf 'export KOROVIN_TEST_DATABASE_URL=postgresql://korovin_ci_app:%s@127.0.0.1:5432/korovin_ci_restore\n' "$password" >"$temp/restore.env"
 unset password
 chown -R -h korovin-stage:korovin-stage "$temp"
@@ -95,14 +96,18 @@ chmod 0700 "$temp"
 chmod 0600 "$temp/test.env" "$temp/restore.env"
 runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2"' _ "$temp/test.env" "$temp/scripts/postgres-integration.mjs"
 echo '=== Restore synthetic operations and verify persisted data ==='
+snapshot=$(date -u +%Y%m%dT%H%M%SZ)
 runuser -u postgres -- pg_dump --format=custom --no-owner --no-acl --dbname=korovin_ci >"$temp/synthetic.dump"
 test -s "$temp/synthetic.dump"
 runuser -u postgres -- pg_restore --role=korovin_ci_app --no-owner --no-acl --exit-on-error -d korovin_ci_restore <"$temp/synthetic.dump"
 runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2" --verify-restore' _ "$temp/restore.env" "$temp/scripts/postgres-integration.mjs"
 echo '=== Verify deletion and retention through the real PostgreSQL integration API ==='
 runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2" --verify-deletion' _ "$temp/test.env" "$temp/scripts/postgres-integration.mjs"
-echo '=== Apply confirmed synthetic deletion to the pre-deletion restored copy ==='
-runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2" --reconcile-deletion' _ "$temp/restore.env" "$temp/scripts/postgres-integration.mjs"
+echo '=== Reconcile the pre-deletion restored copy against independent S3 markers ==='
+bash "$src/ops/reconcile-stage-restore.sh" --confirmed-disposable korovin_ci_restore "$snapshot"
+runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2" --verify-reconciled' _ "$temp/restore.env" "$temp/scripts/postgres-integration.mjs"
+bash "$src/ops/reconcile-stage-restore.sh" --confirmed-disposable korovin_ci_restore "$snapshot"
+runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2" --verify-reentry' _ "$temp/restore.env" "$temp/scripts/postgres-integration.mjs" 
 echo '=== Exercise the installed backup rotation in a disposable directory ==='
 bash /usr/local/lib/korovin-stage/backup.sh --self-test-rotation
 systemctl is-active --quiet korovin-stage-backup.timer

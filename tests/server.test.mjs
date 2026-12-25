@@ -7,7 +7,7 @@ import {makeHttpServer} from '../server/http.mjs';
 import {executeTransaction} from '../src/game/transaction.mjs';
 import {dayKeyAt} from '../src/game/rules.mjs';
 const now=Date.parse('2026-12-22T01:00:00Z'),secret='synthetic-test-only',appId='54305603';
-const config={secret,appId,legalEnabled:true,agreementUrl:'https://example.invalid/agreement',agreementVersion:'test1',privacyUrl:'https://example.invalid/privacy',privacyVersion:'test1',origins:['https://example.invalid']};
+const config={secret,appId,legalEnabled:true,recordDeletion:async()=>{},agreementUrl:'https://example.invalid/agreement',agreementVersion:'test1',privacyUrl:'https://example.invalid/privacy',privacyVersion:'test1',origins:['https://example.invalid']};
 const catalog={predictions:{base:Array.from({length:5},(_,n)=>({id:'base-'+n,text:'Test '+n})),Овен:[{id:'aries-1',text:'Test Aries'}]},words:['мёд'],reactions:{}};
 function sign(user='123',ts=Math.floor(now/1000),app=appId){
  const fields={vk_app_id:app,vk_language:'ru',vk_ts:String(ts),vk_user_id:user};

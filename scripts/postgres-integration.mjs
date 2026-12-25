@@ -4,21 +4,36 @@
  * No VK API calls and no real player data.
  */
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
-import { openDatabase, createStore, cleanExpired } from '../server/database.mjs';
+import { createHmac,createHash } from 'node:crypto';
+import { readFile,appendFile } from 'node:fs/promises';
+import { openDatabase, createStore, cleanExpired, reconcileDeletionMarkers } from '../server/database.mjs';
 import { makeHttpServer } from '../server/http.mjs';
+import { createDeletionJournal } from '../server/deletion-journal.mjs';
 
 const url=process.env.KOROVIN_TEST_DATABASE_URL;
 const restore=process.argv.includes('--verify-restore');
 const reconcile=process.argv.includes('--reconcile-deletion');
+const reconciled=process.argv.includes('--verify-reconciled');
+const reentry=process.argv.includes('--verify-reentry');
 const deletion=process.argv.includes('--verify-deletion');
-const expectedDatabase=restore||reconcile?'korovin_ci_restore':'korovin_ci';
+const expectedDatabase=restore||reconcile||reconciled||reentry?'korovin_ci_restore':'korovin_ci';
 const expectedRole='korovin_ci_app';
 if(!url||new URL(url).pathname!=='/'+expectedDatabase||new URL(url).username!==expectedRole)
  throw Error('Use the disposable CI database and role only');
 const appId='54305603',secret='synthetic-ci-only',now=Date.now(),userId='123456789',otherId='987654321',outsider='555555555';
 const catalog={predictions:{base:Array.from({length:30},(_,i)=>({id:'ci-'+i,text:'CI sample '+i})),Овен:[]},words:['мёд'],reactions:{}};
-const config={appId,secret,testUserIds:[userId,otherId],origins:['https://example.invalid'],legalEnabled:true,agreementUrl:'https://example.invalid/terms',agreementVersion:'ci1',privacyUrl:'https://example.invalid/privacy',privacyVersion:'ci1'};
+const journalFile=process.env.KOROVIN_TEST_JOURNAL_FILE;
+const socket=process.env.KOROVIN_TEST_JOURNAL_SOCKET;
+const externalJournal=socket?createDeletionJournal(socket):null;
+let rejectWrite=false;
+const written=[];
+const config={recordDeletion:async digest=>{
+ if(rejectWrite)throw Error('synthetic journal outage');
+ if(externalJournal)await externalJournal.record(digest);
+ else if(journalFile)await appendFile(journalFile,digest+'\n',{mode:0o600});
+ else throw Error('Synthetic journal not configured');
+ written.push(digest);
+},appId,secret,testUserIds:[userId,otherId],origins:['https://example.invalid'],legalEnabled:true,agreementUrl:'https://example.invalid/terms',agreementVersion:'ci1',privacyUrl:'https://example.invalid/privacy',privacyVersion:'ci1'};
 function signed(id=userId){
  const fields={vk_app_id:appId,vk_ts:String(Math.floor(now/1000)),vk_user_id:id};
  const query=Object.entries(fields).sort().map(([key,val])=>key+'='+encodeURIComponent(val)).join('&');
@@ -62,12 +77,23 @@ try{
   await verifySeed(db,store);
   console.log('PostgreSQL restored database: all eight tables and synthetic profile, order, ad, replay guard and consent records verified.');
  }else if(reconcile){
-  // Exercise the recovery procedure ONLY on a disposable restore database,
-  // with a known deletion established on the source in the preceding test.
   await verifySeed(db,store);
-  await db.transaction(async tx=>{await tx.query('DELETE FROM korovin_players WHERE vk_user_id=$1',[userId]);});
+  const digests=(await readFile(journalFile,'utf8')).trim().split('\n');
+  assert.equal(await reconcileDeletionMarkers(db,digests),1);
   await cleanExpired(db);await verifyDeleted(db,store);
-  console.log('Pre-deletion dump reconciliation PASS: known deleted profile removed again, unrelated profile/order retained.');
+  const fresh=await store.launch({userId},{agreementVersion:'ci1',privacyVersion:'ci1'},now);
+  assert.equal(await reconcileDeletionMarkers(db,digests),0);
+  assert.equal(fresh.state.balance,10);assert.equal((await store.getView(userId,now)).balance,10);
+  console.log('Generation reconciliation PASS: deleted profile removed, unrelated profile/order and re-registration retained.');
+ }else if(reconciled){
+  await cleanExpired(db);await verifyDeleted(db,store);
+  const fresh=await store.launch({userId},{agreementVersion:'ci1',privacyVersion:'ci1'},now);
+  assert.equal(fresh.state.balance,10);
+  console.log('S3 reconciliation: deleted profile removed; unrelated profile and detached order retained. Created fresh synthetic profile.');
+ }else if(reentry){
+  assert.equal((await store.getView(userId,now)).balance,10);
+  assert.equal((await store.getView(otherId,now)).balance,11);
+  console.log('S3 reconciliation retry: new generation of same user and unrelated profile retained.');
  }else if(deletion){
   await verifySeed(db,store);
   server=makeHttpServer({database:db,catalog,config,now:()=>now,rng:()=>0});
@@ -79,7 +105,14 @@ try{
   const other=await (await post('/session',{launch:signed(otherId)})).json();
   assert.equal((await post('/profile/delete',{confirm:false},a.token)).status,400);
   assert.equal((await post('/profile/delete',{confirm:true})).status,401);
+  const {rows:[old]}=await db.query('SELECT profile_generation FROM korovin_players WHERE vk_user_id=$1',[userId]);
+  rejectWrite=true;
+  assert.equal((await post('/profile/delete',{confirm:true},a.token)).status,503);
+  assert.equal((await fetch(api+'/state',{headers:{Authorization:'Bearer '+a.token}})).status,200);
+  assert.equal(written.length,0);
+  rejectWrite=false;
   assert.equal((await post('/profile/delete',{confirm:true},a.token)).status,200);
+  assert.equal(written[0],createHash('sha256').update(old.profile_generation).digest('hex'));
   assert.equal((await post('/profile/delete',{confirm:true},a.token)).status,401);
   for(const token of [a.token,b.token]){
    assert.equal((await fetch(api+'/state',{headers:{Authorization:'Bearer '+token}})).status,401);
@@ -89,10 +122,13 @@ try{
   assert.equal((await post('/session',{launch})).status,403);
   const fresh=await (await post('/session',accepted(userId))).json();
   assert.equal(fresh.state.balance,10);assert.equal(fresh.state.openedCount,0);
+  const {rows:[next]}=await db.query('SELECT profile_generation FROM korovin_players WHERE vk_user_id=$1',[userId]);
+  assert.notEqual(next.profile_generation,old.profile_generation);
   assert.equal((await post('/profile/delete',{confirm:true},b.token)).status,401);
   assert.equal((await post('/profile/delete',{confirm:true},fresh.token)).status,200);
+  assert.deepEqual(written,[old,next].map(x=>createHash('sha256').update(x.profile_generation).digest('hex')));
   await cleanExpired(db);await cleanExpired(db);await verifyDeleted(db,store);
-  console.log('Deletion PASS: explicit confirmation, all sessions revoked, re-entry consent and fresh balance, foreign profile and detached order retained; cleanup/replay guard verified.');
+  console.log('Deletion PASS: explicit confirmation, all sessions revoked, re-entry consent and fresh balance, foreign profile and detached order retained; cleanup/replay guard, failed journal rollback and generation digests verified.');
  }else{
   // Never delete rows: fail closed if the database has been used previously.
   assert.equal(Number((await db.query('SELECT count(*) AS n FROM korovin_players')).rows[0].n),0,'CI database must be empty');

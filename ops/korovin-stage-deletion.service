@@ -1,0 +1,26 @@
+[Unit]
+Description=Korovin staging independent deletion journal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=korovin-stage
+RuntimeDirectory=korovin-stage-deletion
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/node /usr/local/lib/korovin-stage/deletion-journal-service.mjs
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+UMask=0077
+MemoryMax=192M
+CPUQuota=50%
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

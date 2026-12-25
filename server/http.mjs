@@ -29,6 +29,7 @@ async function formBody(req){
 const respond=(res,status,payload)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(payload));};
 export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>randomInt(0,2**32)/2**32}){
  const store=createStore(database,catalog), legal=getLegalConfig(config);
+ if(legal&&typeof config.recordDeletion!=='function')throw Error('Legal gate requires a deletion journal');
  const rewards=createRewards(database,catalog,config.verifyReward);
  const payment={appId:config.appId,secret:config.secret,...config.payment};
  const features=id=>({payments:!!paymentEnabled(payment,id),reward:!!rewards,banner:config.bannerEnabled===true,notificationSettings:config.notificationSettings===true});
@@ -72,7 +73,7 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
    if(req.method==='POST'&&path==='/profile/delete'){
     const body=await jsonBody(req);
     if(body?.confirm!==true){respond(res,400,{code:'confirmation-required'});return;}
-    const deleted=await store.deleteProfile(userId,token,now());
+    const deleted=await store.deleteProfile(userId,token,now(),config.recordDeletion);
     respond(res,deleted?200:401,deleted?{deleted:true}:{code:'session-expired'});return;
    }
    if(req.method==='GET'&&path==='/state'){respond(res,200,{state:await authorizedStore.getView(userId,now())});return;}

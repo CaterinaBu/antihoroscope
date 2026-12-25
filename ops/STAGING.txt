@@ -117,3 +117,43 @@ and the local backup OnSuccess hook, then removes ONLY the temporary
 recovery key on VDS. Keep the recovery identity off VDS and outside Git/chat.
 If it is lost the encrypted backups cannot be decrypted. No real data
 or legal gate enabled until durable deletion reconciliation is verified.
+
+25 December: OFFSITE SCHEDULE PASSED. Owner confirmed verified offline
+key custody. Temporary server private key removed. Dedicated uploader and
+daily OnSuccess confirmed; both apps active.
+
+Deletion journal release (prepare and verify before any real VK data):
+1. Fetch/detach reviewed release, run ops/update-stage.sh
+   --confirmed-empty-stage-update as before.
+2. bash ops/install-deletion-journal.sh --confirmed-empty-journal
+   Creates only the Korovin S3 journal sentinel, dedicated restricted local
+   journal broker, and upgrades the dedicated uploader to rotate markers.
+   No real data or legal switch. Do not rerun blindly on error.
+3. bash ops/verify-stage.sh from the deployed commit. Confirms real PG
+   deletion, failed journal rollback, real S3 marker recording and two
+   reconciliations on a disposable restored database. The fresh generation
+   of a re-registered user must survive the second reconciliation.
+4. Set DELETION_JOURNAL_SOCKET=/run/korovin-stage-deletion/journal.sock
+   only during the separately reviewed VK closed-launch configuration.
+   LEGAL_ENABLED=true requires a responding journal and document URLs.
+   No VK ID or access credentials go into S3 markers. The journal preserves
+   confirmed deletion intent before SQL commit; an ambiguous SQL failure
+   does not erase that intent. A failed storage write returns HTTP 503.
+   Markers retained for eight days (one day beyond permitted snapshot age).
+   Privacy document must reflect the technical marker retention before use.
+
+Incident recovery: close legal access first, do not open traffic. Recreate
+only Korovin-specific infrastructure/config as needed; retrieve recovery key
+from owner offline custody only for the restore, chmod 600 root-only at
+/root/korovin-stage-recovery-key.txt. Run:
+  bash ops/restore-stage-from-s3.sh --confirmed-disposable-recovery <exact-object>
+This accepts only own encrypted snapshots with age <= seven days. Restores
+a NEW korovin_stage_recovery database with NOLOGIN owner and no PUBLIC
+CONNECT, then reconciles against complete S3 deletion journal, revokes all
+restored sessions and leaves the copy offline. Never automatically switch
+the actual DB or VK URL. An inaccessible/malformed journal or old snapshot
+requires manual investigation. A pre-generation populated snapshot cannot
+be reconciled and must not be silently migrated. If successful, remove the
+temporary recovery key from VDS after review, keeping verified offline copy.
+Verify remaining profile/order/credit state before any separately authorized
+cutover. Actual nonempty remote restore/cutover has not yet been performed.

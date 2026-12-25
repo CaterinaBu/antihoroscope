@@ -69,3 +69,8 @@ ALTER TABLE korovin_orders ADD COLUMN IF NOT EXISTS status_at timestamptz NOT NU
 CREATE TABLE IF NOT EXISTS korovin_processed_orders (
  test boolean NOT NULL, order_id text NOT NULL, PRIMARY KEY(test,order_id)
 );
+
+-- Each registration has its own random identity, including re-registration
+-- with the same VK ID. Only its SHA-256 enters the external deletion journal.
+ALTER TABLE korovin_players ADD COLUMN IF NOT EXISTS profile_generation uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS korovin_players_generation ON korovin_players(profile_generation);

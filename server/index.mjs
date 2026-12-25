@@ -2,6 +2,7 @@ import {openDatabase,cleanExpired} from './database.mjs';
 import {makeHttpServer} from './http.mjs';
 import {createVkSender,runNotifications} from './notifications.mjs';
 import {catalog} from './catalog.mjs';
+import {createDeletionJournal} from './deletion-journal.mjs';
 const env=process.env;
 if(!env.DATABASE_URL||!env.VK_APP_ID||!env.VK_APP_SECRET)throw Error('DATABASE_URL, VK_APP_ID and VK_APP_SECRET are required');
 // Explicit identity gate before executing any migration. Never use Historical Archive's DB.
@@ -15,9 +16,16 @@ const testUserIds=staging?(env.VK_TEST_USER_IDS||'').split(',').map(x=>x.trim())
 if(staging&&testUserIds.some(id=>!/^([1-9]\d{0,18})$/.test(id)))throw Error('Invalid staging allowlist');
 if(staging&&env.PAYMENT_MODE==='live')throw Error('Live payments forbidden on staging');
 if(staging&&env.PAYMENT_MODE==='test'&&!testUserIds.includes(env.PAYMENT_TEST_USER))throw Error('Test payment user not allowlisted');
+let journal;
+if(env.LEGAL_ENABLED==='true'){
+ const expectedSocket=staging?'/run/korovin-stage-deletion/journal.sock':'/run/korovin-prod-deletion/journal.sock';
+ if(env.DELETION_JOURNAL_SOCKET!==expectedSocket)throw Error('Dedicated deletion journal socket required');
+ journal=createDeletionJournal(expectedSocket);
+ await journal.ready();
+}
 const database=await openDatabase({url:env.DATABASE_URL,expectedDatabase,expectedRole});
 const server=makeHttpServer({database,catalog,config:{
- testUserIds,appId:env.VK_APP_ID,secret:env.VK_APP_SECRET,origins:(env.APP_ORIGINS||'').split(',').filter(Boolean),
+ recordDeletion:journal?.record,testUserIds,appId:env.VK_APP_ID,secret:env.VK_APP_SECRET,origins:(env.APP_ORIGINS||'').split(',').filter(Boolean),
  legalEnabled:env.LEGAL_ENABLED==='true',agreementUrl:env.AGREEMENT_URL,agreementVersion:env.AGREEMENT_VERSION,
  privacyUrl:env.PRIVACY_URL,privacyVersion:env.PRIVACY_VERSION,
  payment:{mode:env.PAYMENT_MODE||'off',testUser:env.PAYMENT_TEST_USER,refundPolicy:env.PAYMENT_REFUND_POLICY},

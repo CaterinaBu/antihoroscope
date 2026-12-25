@@ -20,7 +20,7 @@ try{
  const build=spawn('npm',['run','build'],{env:{...process.env,VITE_API_URL:api,VITE_LOCAL_PREVIEW:'false'},stdio:'ignore'});
  const [exit]=await once(build,'exit');assert.equal(exit,0,'production build');
  db=await openDatabase({local:true});
- server=makeHttpServer({database:db,catalog,config:{secret,appId,origins:[origin],legalEnabled:true,agreementUrl:'https://example.invalid/agreement',agreementVersion:'smoke',privacyUrl:'https://example.invalid/privacy',privacyVersion:'smoke'},rng:()=>0});
+ server=makeHttpServer({database:db,catalog,config:{secret,appId,origins:[origin],legalEnabled:true,recordDeletion:async()=>{},agreementUrl:'https://example.invalid/agreement',agreementVersion:'smoke',privacyUrl:'https://example.invalid/privacy',privacyVersion:'smoke'},rng:()=>0});
  await new Promise(resolve=>server.listen(4182,'127.0.0.1',resolve));
  preview=spawn('npm',['run','preview','--','--host','127.0.0.1','--port','4181','--strictPort'],{stdio:'ignore'});
  for(let n=0;n<40;n++){try{if((await fetch(origin+'/antihoroscope/')).ok)break;}catch{}await sleep(250);}
