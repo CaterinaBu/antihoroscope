@@ -55,3 +55,25 @@ Confirmed on 23 December 2026:
 - Before accepting real VK data: approve and publish legal documents,
   implement and verify a test-account allowlist, configure real credentials
   securely on the server, verify off-site backup, then test inside VK.
+
+25 December: empty stage update and deletion/restore rehearsal:
+1. Fetch development/korovin and detach the explicitly reviewed commit.
+2. bash ops/update-stage.sh --confirmed-empty-stage-update
+   Requires empty stage, legal and integrations disabled; verifies origin,
+   makes a pre-update dump, swaps own runtime and own static directory,
+   rolls back own files on failure. No nginx config/reload, no Archive
+   service actions. Additive schema migration retained if files rolled back.
+3. From the SAME commit: bash ops/verify-stage.sh
+   Restores actual eight-table empty stage dump and synthetic populated
+   dump in disposable databases. Tests deletion/retention/consents plus
+   reapplication of a known synthetic deletion to a restored copy.
+4. Do not enable legal or real VK key yet. Need approved/published docs,
+   verified separate external backup and restore with durable deletion
+   reconciliation, explicit test-account allowlist and VK test group/URL.
+   Use VK_TEST_USER_IDS on stage (empty denies all). Keep payments,
+   banners, notifications and rewards disabled for initial closed test.
+
+Rollback files path /opt/korovin-stage/rollback-<release>; only empty-stage
+update supported, so pre-update dump contains no real user data. Do not
+rerun if a failure left rollback material. Do not promote this procedure
+to a populated production database; plan a separately verified migration.

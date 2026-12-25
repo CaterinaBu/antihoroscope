@@ -32,7 +32,23 @@ export async function openDatabase({url,local=false,expectedDatabase,expectedRol
 export function apiView(state,catalog,now=Date.now()){
  return {...playerView(state),availability:Object.fromEntries(Object.keys(catalog.predictions).map(set=>[set,listUnused(state,catalog,set).length])),day:dayKeyAt(now)};
 }
-export function createStore(db,catalog){
+export function createStore(db,catalog,session){
+ const expired=()=>Object.assign(new Error('session-expired'),{status:401});
+ // A bearer may be revoked while a request waits at the profile lock. Check
+ // again under that lock, including if the same VK ID has since re-registered.
+ async function checkSession(tx,userId){
+  if(!session)return;
+  const {rows}=await tx.query('SELECT 1 FROM korovin_sessions WHERE vk_user_id=$1 AND token_hash=$2 AND expires_at>$3',[userId,tokenHash(session.token),new Date(session.now())]);
+  if(!rows.length)throw expired();
+ }
+ async function readPlayer(playerId,work){
+  return db.transaction(async tx=>{
+   const {rows:[p]}=await tx.query('SELECT state FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[playerId]);
+   if(!p)throw expired();
+   await checkSession(tx,playerId);
+   return work(tx,p.state);
+  });
+ }
  return {
   async hasConsent(userId,legal){
    const {rows}=await db.query('SELECT 1 FROM korovin_legal WHERE vk_user_id=$1 AND agreement_version=$2 AND privacy_version=$3',[userId,legal.agreement.version,legal.privacy.version]);return rows.length>0;
@@ -42,7 +58,9 @@ export function createStore(db,catalog){
    return db.transaction(async tx=>{
     if(requireExisting){
      const old=await tx.query('SELECT 1 FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[user.userId]);
-     if(!old.rows.length)throw Object.assign(new Error('session-expired'),{status:401});
+     if(!old.rows.length)throw expired();
+     const consent=await tx.query('SELECT 1 FROM korovin_legal WHERE vk_user_id=$1 AND agreement_version=$2 AND privacy_version=$3',[user.userId,legal.agreementVersion,legal.privacyVersion]);
+     if(!consent.rows.length)throw expired();
     }
     await tx.query('INSERT INTO korovin_players(vk_user_id,state) VALUES($1,$2) ON CONFLICT DO NOTHING',[user.userId,JSON.stringify(newPlayer())]);
     const {rows:[p]}=await tx.query('SELECT state FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[user.userId]);
@@ -70,13 +88,18 @@ export function createStore(db,catalog){
    return s?.vk_user_id??null;
   },
   async getView(userId,now){
+   if(session)return readPlayer(userId,(_,state)=>apiView(state,catalog,now));
    const {rows:[p]}=await db.query('SELECT state FROM korovin_players WHERE vk_user_id=$1',[userId]);
    return p?apiView(p.state,catalog,now):null;
+  },
+  async getOrders(userId){
+   return readPlayer(userId,async tx=>(await tx.query('SELECT order_id,status,credited,reversed,test FROM korovin_orders WHERE vk_user_id=$1 ORDER BY created_at DESC LIMIT 30',[userId])).rows);
   },
   async withPlayerLock(playerId,work){
    return db.transaction(async tx=>{
     const {rows:[p]}=await tx.query('SELECT state FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[playerId]);
-    if(!p)throw new Error('player-not-found');
+    if(!p)throw expired();
+    await checkSession(tx,playerId);
     return work({
      getState:async()=>p.state,
      async getReceipt(id){

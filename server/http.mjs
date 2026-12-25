@@ -33,6 +33,8 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
  const payment={appId:config.appId,secret:config.secret,...config.payment};
  const features=id=>({payments:!!paymentEnabled(payment,id),reward:!!rewards,banner:config.bannerEnabled===true,notificationSettings:config.notificationSettings===true});
  const allowedOrigins=new Set(config.origins??[]);
+ const testers=config.testUserIds===undefined?null:new Set(config.testUserIds);
+ const permitted=id=>testers===null||testers.has(id);
  return http.createServer(async(req,res)=>{
   const origin=req.headers.origin;
   if(origin){if(!allowedOrigins.has(origin)){respond(res,403,{code:'origin-denied'});return;}res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
@@ -47,13 +49,16 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
    if(req.method==='GET'&&path==='/config'){respond(res,200,{legal,available:!!legal});return;}
    if(req.method==='POST'&&path==='/vk/payment'){
     if(!legal||!['test','live'].includes(payment.mode)){respond(res,503,{error:{error_code:100,error_msg:'Payment disabled',critical:true}});return;}
-    respond(res,200,await handlePayment(database,catalog,await formBody(req),payment));return;
+    const body=await formBody(req);
+    if(!permitted(body.receiver_id||body.user_id)){respond(res,200,{error:{error_code:100,error_msg:'Test account only',critical:true}});return;}
+    respond(res,200,await handlePayment(database,catalog,body,payment));return;
    }
    // No personal data or game profile until approved document URLs and receipt supplied.
    if(!legal){respond(res,503,{code:'legal-not-ready'});return;}
    if(req.method==='POST'&&path==='/session'){
     const body=await jsonBody(req), user=verifyLaunch(body.launch,{appId:config.appId,secret:config.secret,now:now()});
     if(!user){respond(res,401,{code:'invalid-launch'});return;}
+    if(!permitted(user.userId)){respond(res,403,{code:'test-access-denied'});return;}
     const versions={agreementVersion:legal.agreement.version,privacyVersion:legal.privacy.version};
     const explicitlyAccepted=body.accepted===true&&body.agreementVersion===versions.agreementVersion&&body.privacyVersion===versions.privacyVersion;
     if(!explicitlyAccepted&&!await store.hasConsent(user.userId,legal)){respond(res,403,{code:'legal-consent-required',legal});return;}
@@ -62,13 +67,15 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
    const token=req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]+)$/)?.[1];
    const userId=await store.identify(token,now());
    if(!userId){respond(res,401,{code:'session-expired'});return;}
+   if(!permitted(userId)){respond(res,403,{code:'test-access-denied'});return;}
+   const authorizedStore=createStore(database,catalog,{token,now});
    if(req.method==='POST'&&path==='/profile/delete'){
     const body=await jsonBody(req);
     if(body?.confirm!==true){respond(res,400,{code:'confirmation-required'});return;}
     const deleted=await store.deleteProfile(userId,token,now());
     respond(res,deleted?200:401,deleted?{deleted:true}:{code:'session-expired'});return;
    }
-   if(req.method==='GET'&&path==='/state'){respond(res,200,{state:await store.getView(userId,now())});return;}
+   if(req.method==='GET'&&path==='/state'){respond(res,200,{state:await authorizedStore.getView(userId,now())});return;}
    if(req.method==='POST'&&(path==='/ad/start'||path==='/ad/redeem')){
     if(!rewards){respond(res,503,{code:'reward-unavailable'});return;}
     const body=await jsonBody(req);
@@ -77,18 +84,17 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
      respond(res,attempt?200:409,attempt?{attempt}:{code:'reward-unavailable'});return;
     }
     const awarded=await rewards.redeem(userId,body.attempt,body.proof,now());
-    respond(res,awarded?200:409,awarded?{state:await store.getView(userId,now())}:{code:'reward-unconfirmed'});return;
+    respond(res,awarded?200:409,awarded?{state:await authorizedStore.getView(userId,now())}:{code:'reward-unconfirmed'});return;
    }
    if(req.method==='GET'&&path==='/orders'){
-    const {rows}=await database.query('SELECT order_id,status,credited,reversed,test FROM korovin_orders WHERE vk_user_id=$1 ORDER BY created_at DESC LIMIT 30',[userId]);
-    respond(res,200,{orders:rows});return;
+    respond(res,200,{orders:await authorizedStore.getOrders(userId)});return;
    }
    if(req.method==='POST'&&path==='/command'){
     const body=await jsonBody(req);
-    const result=await executeTransaction(store,userId,req.headers['idempotency-key'],body,{catalog,now:now(),day:dayKeyAt(now()),rng});
+    const result=await executeTransaction(authorizedStore,userId,req.headers['idempotency-key'],body,{catalog,now:now(),day:dayKeyAt(now()),rng});
     // For replay return the persisted result but keep the latest authoritative state,
     // avoiding a stale balance after another device has performed more actions.
-    const state=await store.getView(userId,now());
+    const state=await authorizedStore.getView(userId,now());
     respond(res,200,{...result,state});return;
    }
    respond(res,404,{code:'not-found'});

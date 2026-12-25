@@ -94,3 +94,30 @@ test('retention preserves open reviews, active purchases and recent orders',asyn
   assert.deepEqual((await db.query('SELECT order_id FROM korovin_processed_orders')).rows,[{order_id:'1'}]);
  }finally{await db.close();}
 });
+
+test('closed staging allowlist, revoked session cannot mutate a re-created profile',async()=>{
+ const db=await openDatabase({local:true});
+ const stage=makeHttpServer({database:db,catalog,config:{...config,testUserIds:['123']},now:()=>now,rng:()=>0});
+ try{
+  await new Promise(resolve=>stage.listen(0,'127.0.0.1',resolve));
+  const api='http://127.0.0.1:'+stage.address().port;
+  const post=(path,body,token)=>fetch(api+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
+  const accept=user=>({launch:sign(user),accepted:true,agreementVersion:'test1',privacyVersion:'test1'});
+  const denied=await post('/session',accept('456'));
+  assert.equal(denied.status,403);assert.equal((await denied.json()).code,'test-access-denied');
+  assert.equal((await db.query('SELECT count(*) AS n FROM korovin_players')).rows[0].n,0);
+  const {token}=await (await post('/session',accept('123'))).json();
+  const store=createStore(db,catalog),stale=createStore(db,catalog,{token,now:()=>now});
+  assert.equal(await store.identify(token,now),'123');
+  assert.equal((await post('/profile/delete',{confirm:true},token)).status,200);
+  assert.equal((await post('/session',{launch:sign('123')})).status,403);
+  const fresh=await (await post('/session',accept('123'))).json();
+  assert.equal(fresh.state.balance,10);
+  // Simulate an already identified request delayed until after deletion/reentry.
+  await assert.rejects(()=>executeTransaction(stale,'123','stale-request-01',{type:'daily'},{catalog,now,day:dayKeyAt(now),rng:()=>0}),/session-expired/);
+  await assert.rejects(()=>stale.getView('123',now),/session-expired/);
+  await assert.rejects(()=>stale.getOrders('123'),/session-expired/);
+  assert.equal((await store.getView('123',now)).balance,10);
+  assert.equal((await post('/profile/delete',{confirm:true},token)).status,401);
+ }finally{await new Promise(resolve=>stage.close(resolve));await db.close();}
+});

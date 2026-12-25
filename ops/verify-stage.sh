@@ -31,6 +31,9 @@ counts() {
   UNION ALL SELECT 'orders=' || count(*) FROM korovin_orders
   UNION ALL SELECT 'ad_attempts=' || count(*) FROM korovin_ad_attempts ORDER BY 1"
 }
+# Always require the updated runtime release, not a stale source checkout.
+[[ -f /opt/korovin-stage/app/RELEASE_COMMIT ]]
+[[ $(cat /opt/korovin-stage/app/RELEASE_COMMIT) = "$(git -C "$src" rev-parse HEAD)" ]] || { echo 'Runtime/source release mismatch'; exit 1; }
 before=$(counts korovin_stage)
 echo "$before"
 [[ $(grep -c '=0$' <<<"$before") = 8 ]] || { echo 'Stage not empty; stop and replan without copying user data'; exit 1; }
@@ -42,7 +45,7 @@ stat -c '%n (%s bytes)' "$backup"
 # The integration test requires exact fixed disposable CI names; never reuse an existing object.
 collisions=$(sql postgres "SELECT datname FROM pg_database WHERE datname IN ('korovin_ci','korovin_ci_restore','korovin_ci_stagecopy') UNION ALL SELECT rolname FROM pg_roles WHERE rolname='korovin_ci_app'")
 [[ -z "$collisions" ]] || { printf 'Temporary names already in use; no changes made:\n%s\n' "$collisions"; exit 1; }
-temp=$(mktemp -d /tmp/korovin-vds-probe.XXXXXX)
+temp=$(mktemp -d /var/tmp/korovin-vds-probe.XXXXXX)
 role_created=false
 ci_created=false
 restore_created=false
@@ -96,6 +99,15 @@ runuser -u postgres -- pg_dump --format=custom --no-owner --no-acl --dbname=koro
 test -s "$temp/synthetic.dump"
 runuser -u postgres -- pg_restore --role=korovin_ci_app --no-owner --no-acl --exit-on-error -d korovin_ci_restore <"$temp/synthetic.dump"
 runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2" --verify-restore' _ "$temp/restore.env" "$temp/scripts/postgres-integration.mjs"
+echo '=== Verify deletion and retention through the real PostgreSQL integration API ==='
+runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2" --verify-deletion' _ "$temp/test.env" "$temp/scripts/postgres-integration.mjs"
+echo '=== Apply confirmed synthetic deletion to the pre-deletion restored copy ==='
+runuser -u korovin-stage -- nice -n 10 bash -c 'source "$1"; exec /usr/bin/node "$2" --reconcile-deletion' _ "$temp/restore.env" "$temp/scripts/postgres-integration.mjs"
+echo '=== Exercise the installed backup rotation in a disposable directory ==='
+bash /usr/local/lib/korovin-stage/backup.sh --self-test-rotation
+systemctl is-active --quiet korovin-stage-backup.timer
+systemctl show korovin-stage-backup.service -p Result -p ExecMainStatus --no-pager
+systemctl list-timers korovin-stage-backup.timer --all --no-pager
 [[ "$(counts korovin_stage)" = "$before" ]]
 systemctl is-active --quiet historical-archive.service
 systemctl is-active --quiet korovin-stage.service

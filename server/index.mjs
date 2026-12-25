@@ -1,4 +1,4 @@
-import {openDatabase} from './database.mjs';
+import {openDatabase,cleanExpired} from './database.mjs';
 import {makeHttpServer} from './http.mjs';
 import {createVkSender,runNotifications} from './notifications.mjs';
 import {catalog} from './catalog.mjs';
@@ -8,9 +8,16 @@ if(!env.DATABASE_URL||!env.VK_APP_ID||!env.VK_APP_SECRET)throw Error('DATABASE_U
 const expectedDatabase=env.DB_EXPECTED_NAME,expectedRole=env.DB_EXPECTED_ROLE;
 if(!/^korovin_(stage|prod)$/.test(expectedDatabase||'')||expectedRole!==expectedDatabase+'_app')
  throw Error('DB_EXPECTED_NAME and DB_EXPECTED_ROLE must identify a dedicated Korovin database and role');
+// Staging is closed by default even if the legal switch is enabled. Only
+// verified VK IDs explicitly configured on this server are eligible.
+const staging=expectedDatabase==='korovin_stage';
+const testUserIds=staging?(env.VK_TEST_USER_IDS||'').split(',').map(x=>x.trim()).filter(Boolean):undefined;
+if(staging&&testUserIds.some(id=>!/^([1-9]\d{0,18})$/.test(id)))throw Error('Invalid staging allowlist');
+if(staging&&env.PAYMENT_MODE==='live')throw Error('Live payments forbidden on staging');
+if(staging&&env.PAYMENT_MODE==='test'&&!testUserIds.includes(env.PAYMENT_TEST_USER))throw Error('Test payment user not allowlisted');
 const database=await openDatabase({url:env.DATABASE_URL,expectedDatabase,expectedRole});
 const server=makeHttpServer({database,catalog,config:{
- appId:env.VK_APP_ID,secret:env.VK_APP_SECRET,origins:(env.APP_ORIGINS||'').split(',').filter(Boolean),
+ testUserIds,appId:env.VK_APP_ID,secret:env.VK_APP_SECRET,origins:(env.APP_ORIGINS||'').split(',').filter(Boolean),
  legalEnabled:env.LEGAL_ENABLED==='true',agreementUrl:env.AGREEMENT_URL,agreementVersion:env.AGREEMENT_VERSION,
  privacyUrl:env.PRIVACY_URL,privacyVersion:env.PRIVACY_VERSION,
  payment:{mode:env.PAYMENT_MODE||'off',testUser:env.PAYMENT_TEST_USER,refundPolicy:env.PAYMENT_REFUND_POLICY},
@@ -22,7 +29,6 @@ const sender=createVkSender({
  adminToken:env.CONTENT_ALERTS_ENABLED==='true'?env.VK_ADMIN_MESSAGE_TOKEN:null,adminId:env.VK_ADMIN_USER_ID
 });
 let working=false, nextCleanup=0;
-import {cleanExpired} from './database.mjs';
 const timer=setInterval(async()=>{if(working)return;working=true;try{
  if(Date.now()>=nextCleanup){await cleanExpired(database);nextCleanup=Date.now()+3600000;}
  if(sender.reminder||sender.admin)await runNotifications(database,sender);
