@@ -4,7 +4,7 @@
 import {readFileSync,lstatSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {sendAppNotification} from '../server/notifications.mjs';
+import {sendAppNotification,checkAppNotificationPermission} from '../server/notifications.mjs';
 try{
  assert.equal(process.getuid(),0);
  assert.deepEqual(process.argv.slice(2),['--confirmed-one-test-notification']);
@@ -16,13 +16,15 @@ try{
  assert.equal(env.NOTIFICATION_SETTINGS,'true');assert.ok(env.VK_SERVICE_TOKEN);assert.equal(env.VK_ADMIN_MESSAGE_TOKEN,undefined);
  const id=env.VK_ADMIN_USER_ID;assert.equal(id,env.VK_INTEGRATION_TEST_USER_ID);assert.ok(/^[1-9]\d{0,18}$/.test(id));
  const allowed=execFileSync('runuser',['-u','postgres','--','psql','-X','-qAt','-v','ON_ERROR_STOP=1','-d','korovin_stage','-c',"SELECT count(*) FROM korovin_players WHERE vk_user_id='"+id+"' AND state->'settings'->>'notifications'='true'"],{encoding:'utf8'}).trim();
- if(allowed!=='1'){console.log('App notification permission not recorded. Enable notifications in VK, then close and reopen the game. No message sent.');process.exitCode=1;}
- else{
+ if(allowed!=='1'){console.log('App notification permission not recorded. Enable notifications in game settings and wait for confirmed status. No message sent.');process.exitCode=1;}
+ else if(!await checkAppNotificationPermission({serviceToken:env.VK_SERVICE_TOKEN,userId:id})){
+  console.log('VK has not granted application notification permission. No notification sent.');process.exitCode=1;
+ }else{
   const ok=await sendAppNotification({serviceToken:env.VK_SERVICE_TOKEN,userId:id,message:'Антигороскоп: это тестовое уведомление от приложения. Проверяем доставку оповещений; игровой запас не изменён.'});
   if(!ok){console.log('VK did not confirm delivery to the configured recipient.');process.exitCode=1;}
   else console.log('VK confirmed app notification for the configured recipient. No profile, progress or outbox state changed.');
  }
 }catch(e){
- const safe=/^vk-error(?: [0-9]+)?$|^vk-http$/.test(e?.message??'')?e.message:'precheck or connection failed';
+ const safe=Number.isInteger(e?.vkCode)?'VK API error '+e.vkCode:/^vk-error(?: [0-9]+)?$|^vk-http$/.test(e?.message??'')?e.message:'precheck or connection failed';
  console.error('App notification test not confirmed:',safe);process.exitCode=1;
 }

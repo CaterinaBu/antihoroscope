@@ -1,6 +1,6 @@
 import {openDatabase,cleanExpired} from './database.mjs';
 import {makeHttpServer} from './http.mjs';
-import {createVkSender,runNotifications} from './notifications.mjs';
+import {createVkSender,runNotifications,checkAppNotificationPermission} from './notifications.mjs';
 import {catalog} from './catalog.mjs';
 import {createDeletionJournal} from './deletion-journal.mjs';
 import {stageAccess} from './stage-access.mjs';
@@ -31,7 +31,8 @@ const server=makeHttpServer({database,catalog,config:{
  legalEnabled:env.LEGAL_ENABLED==='true',agreementUrl:env.AGREEMENT_URL,agreementVersion:env.AGREEMENT_VERSION,
  privacyUrl:env.PRIVACY_URL,privacyVersion:env.PRIVACY_VERSION,
  payment:{mode:env.PAYMENT_MODE||'off',testUser:env.PAYMENT_TEST_USER,testCredit:integrationTest,refundPolicy:env.PAYMENT_REFUND_POLICY},
- bannerEnabled:env.BANNER_ENABLED==='true',notificationSettings:env.NOTIFICATION_SETTINGS==='true' 
+ bannerEnabled:env.BANNER_ENABLED==='true',notificationSettings:env.NOTIFICATION_SETTINGS==='true',
+ verifyNotificationPermission:env.VK_SERVICE_TOKEN?id=>checkAppNotificationPermission({serviceToken:env.VK_SERVICE_TOKEN,userId:id}):undefined
 }});
 server.listen(Number(env.PORT||4203),env.HOST||'127.0.0.1',()=>console.log('Korovin API ready'));
 const sender=createVkSender({

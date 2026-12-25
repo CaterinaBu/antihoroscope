@@ -246,9 +246,22 @@ Disables obsolete sender on old release, removes wrong token, performs
 schema-identical backed-up stage update preserving existing test payment,
 ad, permission and reminder settings, enables app alerts for the already
 configured owner. No new credentials or ID prompts. On failure the old
-community sender stays disabled. Then grant app notifications in VK and
-reenter once to verify permission; optionally send one labelled test:
+community sender stays disabled. Grant notifications in game settings;
+wait for server confirmation, then optionally send one labelled test:
   node ops/test-app-notification.mjs --confirmed-one-test-notification
 This is a real app notification to the designated owner, not a fabricated
 threshold event; does not alter data or outbox. Actual delivery must be
 confirmed. No community changes needed.
+
+25 December: f9b6f59 one-time migration PASSED. Owner reported the
+permission button had no visible effect. Bridge support check and result
+wait now have finite deadlines, status is shown in the settings card,
+and the authenticated permission endpoint uses apps.isNotificationsAllowed
+with the same application service key. No community token, no fake consent.
+Disable persists immediately even when VK does not confirm its revocation.
+Stale launches cannot undo a verified new preference; local opt-out remains
+until the player explicitly enables again. No schema or legal changes.
+For this and subsequent reviewed schema-identical integrated stage releases:
+  bash ops/update-stage.sh --confirmed-integrations-stage-update
+Do not rerun the one-time migration. Actual VK dialog, permission and
+delivery still require owner verification.

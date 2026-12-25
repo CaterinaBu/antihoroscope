@@ -23,10 +23,29 @@ export async function orderBox(sku){
  if(!supports('VKWebAppShowOrderBox'))return {status:'unavailable'};
  try{return await bridge.send('VKWebAppShowOrderBox',{type:'item',item:sku});}catch{return {status:'unknown'};}
 }
-export async function setNotificationPermission(value){
+// VK may leave a permission dialog without sending a result. Always release
+// the UI after a bounded wait; the server independently confirms permission.
+async function bounded(promise,ms){
+ let timer;
+ try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('bridge-timeout')),ms);})]);}
+ finally{clearTimeout(timer);}
+}
+export async function setNotificationPermission(value,client=bridge,timeoutMs=12000){
  const method=value?'VKWebAppAllowNotifications':'VKWebAppDenyNotifications';
- if(!supports(method))return false;
- try{return (await bridge.send(method)).result===true;}catch{return false;}
+ try{
+  if(!client.isEmbedded())return {status:'unsupported'};
+  let supported;
+  try{supported=await bounded(client.supportsAsync(method),Math.min(2000,timeoutMs));}
+  catch{supported=client.supports(method);}
+  if(!supported)return {status:'unsupported'};
+  const outcome=await bounded(client.send(method),timeoutMs);
+  return {status:outcome?.result===true?'confirmed':outcome?.result===false?'declined':'unconfirmed'};
+ }catch(e){
+  if(e?.message==='bridge-timeout')return {status:'timeout'};
+  const code=e?.error_data?.error_code;
+  if(e?.error_type==='client_error'&&Number(code)===4)return {status:'declined'};
+  return {status:'failed',...(Number.isInteger(code)?{code}:{})};
+ }
 }
 export async function showBanner(location){
  if(!supports('VKWebAppShowBannerAd')||!supports('VKWebAppHideBannerAd'))return false;

@@ -77,6 +77,20 @@ export function makeHttpServer({database,catalog,config,now=Date.now,rng=()=>ran
     respond(res,deleted?200:401,deleted?{deleted:true}:{code:'session-expired'});return;
    }
    if(req.method==='GET'&&path==='/state'){respond(res,200,{state:await authorizedStore.getView(userId,now())});return;}
+   if(req.method==='POST'&&path==='/notifications/permission'){
+    if(!config.notificationSettings){respond(res,503,{code:'notification-check-unavailable'});return;}
+    const body=await jsonBody(req);
+    if(typeof body.enabled!=='boolean'||Object.keys(body).length!==1){respond(res,400,{code:'invalid-setting'});return;}
+    const requestedAt=now();
+    if(body.enabled){
+     if(typeof config.verifyNotificationPermission!=='function'){respond(res,503,{code:'notification-check-unavailable'});return;}
+     let allowed;
+     try{allowed=await config.verifyNotificationPermission(userId);}
+     catch(e){respond(res,503,{code:'notification-check-unavailable',...(Number.isInteger(e?.vkCode)?{vkCode:e.vkCode}:{})});return;}
+     if(allowed!==true){respond(res,409,{code:'notification-permission-denied'});return;}
+    }
+    respond(res,200,{state:await authorizedStore.setNotificationPermission(userId,body.enabled,requestedAt,now())});return;
+   }
    if(req.method==='POST'&&(path==='/ad/start'||path==='/ad/redeem')){
     if(!rewards){respond(res,503,{code:'reward-unavailable'});return;}
     const body=await jsonBody(req);

@@ -41,7 +41,7 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
  const [page,setPage]=useState('home'),[more,setMore]=useState(false),[sign,setSign]=useState(null),[choosing,setChoosing]=useState(true);
  const [collection,setCollection]=useState(null),[saving,setSaving]=useState(null),[message,setMessage]=useState(''),[empty,setEmpty]=useState(false),[react,setReact]=useState('');
  const [pending,setPending]=useState(false),[retry,setRetry]=useState(null),[now,setNow]=useState(Date.now()),[selectedDay,setSelectedDay]=useState(null);
- const [favoriteDone,setFavoriteDone]=useState(false),[external,setExternal]=useState(false),[notificationOverride,setNotificationOverride]=useState(null),[purchaseStatus,setPurchaseStatus]=useState(null);
+ const [favoriteDone,setFavoriteDone]=useState(false),[external,setExternal]=useState(false),[notificationStatus,setNotificationStatus]=useState(''),[purchaseStatus,setPurchaseStatus]=useState(null);
  const [volume,setVolume]=useState(null);const locked=useRef(false);
  const [adAvailable,setAdAvailable]=useState(false),[rewardRetry,setRewardRetry]=useState(null);
  const day=dayKeyAt(now), isPreview=gateway.preview;
@@ -140,12 +140,33 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
   setExternal(true);try{setState(await gateway.refresh());const orders=await gateway.orders();const recent=orders[0];setPurchaseStatus(recent?'Последний заказ: '+(recent.test?'тестовый, ':'')+({chargeable:'подтверждён',canceled:'отменён',refunded:'возвращён'}[recent.status]||recent.status):'Заказов пока нет.');}catch{setPurchaseStatus('Не удалось проверить заказ.');}finally{setExternal(false);}
  }
  async function notification(value){
-  if(!gateway.features?.notificationSettings||external)return;
-  setExternal(true);
-  try{if(await setNotificationPermission(value)){
-   setNotificationOverride(value);setMessage(value?'Разрешение получено. Оно будет сверено при следующем входе.':'Уведомления отключены.');
-   if(!value)await perform({type:'settings',notificationOptOut:true});
-  }else setMessage('Не удалось изменить разрешение в VK.');}finally{setExternal(false);}
+  if(!gateway.features?.notificationSettings||locked.current||external||retry)return;
+  locked.current=true;setExternal(true);setNotificationStatus(value?'Ожидаем ответ ВКонтакте…':'Отключаем уведомления…');
+  try{
+   if(!value){
+    // Honor opt-out on our server regardless of VK Bridge availability.
+    setState(await gateway.notificationPermission(false));
+    const result=await setNotificationPermission(false);
+    setNotificationStatus(result.status==='confirmed'?'Уведомления отключены.':'Игра больше не будет отправлять уведомления. VK не подтвердил изменение своего разрешения.');
+    return;
+   }
+   const result=await setNotificationPermission(true);
+   if(result.status==='declined'){setNotificationStatus('Разрешение не получено. Уведомления выключены.');return;}
+   setNotificationStatus('Проверяем разрешение в VK…');
+   // VK sometimes returns no result even when permission has changed.
+   // Independently verify before showing or saving an enabled setting.
+   try{
+    setState(await gateway.notificationPermission(true));
+    setNotificationStatus('Уведомления включены.');
+   }catch(e){
+    if(e.message==='notification-permission-denied'){
+     const detail=result.status==='timeout'?'VK не ответил на запрос. ':result.status==='unsupported'?'Этот клиент VK не поддерживает запрос разрешения. ':result.status==='failed'&&result.code?'VK вернул ошибку №'+result.code+'. ':'';
+     setNotificationStatus(detail+'Разрешение не подтверждено. Попробуйте открыть игру заново в VK.');
+    }else if(e.message==='notification-changed')setNotificationStatus('Настройка изменилась на другом устройстве. Повторите попытку.');
+    else setNotificationStatus('Не удалось проверить разрешение через VK.'+(Number.isInteger(e.vkCode)?' Ошибка VK №'+e.vkCode+'.':'')+' Попробуйте ещё раз.');
+   }
+  }catch{setNotificationStatus('Не удалось сохранить настройку. Попробуйте ещё раз.');}
+  finally{locked.current=false;setExternal(false);}
  }
  async function startWord(date=day){const res=await perform({type:'start-word',day:date});if(res)setSelectedDay(date);}
  async function startCards(){await perform({type:'start-duel',matchId:crypto.randomUUID()});}
@@ -214,7 +235,7 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
    <Primary disabled={disabled} onClick={deleteProfile}>{pending?'Удаляем…':'Удалить безвозвратно'}</Primary>
   </Modal>}<hr/><h2>Музыка</h2><p>“Comfortable Mystery 4” — Kevin MacLeod (incompetech.com). <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100535" target="_blank" rel="noreferrer">Источник</a>. Изменения: эквализация, выравнивание громкости, обрезка тишины, плавное зацикливание и сжатие до 96 кбит/с.</p></>;
  }else if(page==='settings'){
-  content=<><Heading>Настройки</Heading><div className="settings-grid"><section><h2>Звук</h2><div className="saved"><label className="setting-row">Музыка<input type="checkbox" checked={state.settings.music} disabled={disabled} onChange={e=>perform({type:'settings',music:e.target.checked})}/></label><label className="setting-row" htmlFor="volume">Громкость музыки <span>{Math.round((volume??state.settings.volume)*100)}%</span></label><input className="ak-range" id="volume" type="range" min="0" max="100" value={Math.round((volume??state.settings.volume)*100)} disabled={disabled} onChange={e=>setVolume(Number(e.target.value)/100)} onPointerUp={async e=>{const v=Number(e.currentTarget.value)/100;await perform({type:'settings',volume:v});setVolume(null);}} onKeyUp={async e=>{const v=Number(e.currentTarget.value)/100;await perform({type:'settings',volume:v});setVolume(null);}}/></div></section><section><h2>Согласия и уведомления</h2><div className="saved"><b>Уведомления ВКонтакте</b><small>{(notificationOverride??state.settings.notifications)?'Вкл.':'Выкл.'}</small><Secondary disabled={disabled||!gateway.features?.notificationSettings||!supports((notificationOverride??state.settings.notifications)?'VKWebAppDenyNotifications':'VKWebAppAllowNotifications')} onClick={()=>notification(!(notificationOverride??state.settings.notifications))}>{(notificationOverride??state.settings.notifications)?'Отключить уведомления':'Разрешить уведомления'}</Secondary></div></section></div></>;
+  content=<><Heading>Настройки</Heading><div className="settings-grid"><section><h2>Звук</h2><div className="saved"><label className="setting-row">Музыка<input type="checkbox" checked={state.settings.music} disabled={disabled} onChange={e=>perform({type:'settings',music:e.target.checked})}/></label><label className="setting-row" htmlFor="volume">Громкость музыки <span>{Math.round((volume??state.settings.volume)*100)}%</span></label><input className="ak-range" id="volume" type="range" min="0" max="100" value={Math.round((volume??state.settings.volume)*100)} disabled={disabled} onChange={e=>setVolume(Number(e.target.value)/100)} onPointerUp={async e=>{const v=Number(e.currentTarget.value)/100;await perform({type:'settings',volume:v});setVolume(null);}} onKeyUp={async e=>{const v=Number(e.currentTarget.value)/100;await perform({type:'settings',volume:v});setVolume(null);}}/></div></section><section><h2>Согласия и уведомления</h2><div className="saved"><b>Уведомления ВКонтакте</b><small>{state.settings.notifications?'Вкл.':'Выкл.'}</small><Secondary disabled={disabled||!gateway.features?.notificationSettings} onClick={()=>notification(!state.settings.notifications)}>{state.settings.notifications?'Отключить уведомления':'Разрешить уведомления'}</Secondary>{notificationStatus&&<p role="status" aria-live="polite">{notificationStatus}</p>}</div></section></div></>;
  }
  return <div className="shell">
  <header className="header"><button className="brand" onClick={()=>go('home')}>Антигороскоп</button><nav className="desktop-nav" aria-label="Основное меню">{nav.map(n=>navButton(n))}</nav><div className="header-actions"><span className="balance" aria-label={'Запас: '+state.balance}>Запас: <b>{state.balance}</b></span>{canShowFavorite&&<button className="icon-button desktop-favorite" aria-label="Добавить в избранное" onClick={async()=>setFavoriteDone(await favorite())}><Icon id="icon-star"/></button>}<button className="icon-button" aria-label="Настройки" onClick={()=>go('settings')}><Icon id="icon-settings"/></button></div></header>

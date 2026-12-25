@@ -35,7 +35,7 @@ done
 if [[ $active_integrations = true ]]; then
   grep -Fxq VK_STAGE_ACCESS=integration-test "$env"
   grep -Eq '^PAYMENT_MODE=(off|test)$' "$env"
-  grep -Fxq CONTENT_ALERTS_ENABLED=false "$env"
+  grep -Eq '^CONTENT_ALERTS_ENABLED=(true|false)$' "$env"
   ! grep -q '^VK_ADMIN_MESSAGE_TOKEN=' "$env"
   # Validate both configuration and scope privately with the reviewed policy.
   node --input-type=module - "$env" "$src/server/stage-access.mjs" <<'JS'

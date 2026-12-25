@@ -9,7 +9,7 @@ async function request(route,body,requestId){
   try{
     const response=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(requestId?{'Idempotency-Key':requestId}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),signal:controller.signal,cache:'no-store'});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok){const error=new Error(data.code || 'request-failed');error.legal=data.legal;throw error;}
+    if(!response.ok){const error=new Error(data.code || 'request-failed');error.legal=data.legal;error.vkCode=data.vkCode;throw error;}
     return data;
   }finally{clearTimeout(timeout);}
 }
@@ -28,6 +28,7 @@ async function buildGateway(){
     async startAd(set){return (await request('/ad/start',{set})).attempt;},
     async redeemAd(attempt,proof){return (await request('/ad/redeem',{attempt,proof})).state;},
     async refresh(){return (await request('/state')).state;},
+    async notificationPermission(enabled){return (await request('/notifications/permission',{enabled})).state;},
     async command(command,id){return request('/command',command,id);}
   };
 }

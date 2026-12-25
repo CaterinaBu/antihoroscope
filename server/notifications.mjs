@@ -17,6 +17,20 @@ export async function sendAppNotification({serviceToken,userId,message,fetcher=f
  const data=await response.json();if(data.error||!Object.hasOwn(data,'response'))throw new Error('vk-error'+(Number.isInteger(data.error?.error_code)?' '+data.error.error_code:''));
  return Array.isArray(data.response)&&data.response.some(id=>String(id)===String(userId));
 }
+// A client Bridge reply is not server-verifiable. Query the actual VK app
+// permission for the authenticated user, with this application's service key.
+export async function checkAppNotificationPermission({serviceToken,userId,fetcher=fetch}){
+ if(!serviceToken||!(/^[1-9]\d{0,18}$/).test(String(userId??'')))throw Error('vk-check-unavailable');
+ const body=new URLSearchParams({user_id:String(userId),access_token:serviceToken,v:'5.199'});
+ const res=await fetcher('https://api.vk.com/method/apps.isNotificationsAllowed',{method:'POST',body,signal:AbortSignal.timeout(8000)});
+ if(!res.ok)throw Error('vk-check-unavailable');
+ const data=await res.json();
+ if(data.error)throw Object.assign(Error('vk-check-unavailable'),{vkCode:Number.isInteger(data.error.error_code)?data.error.error_code:undefined});
+ const allowed=data.response?.is_allowed;
+ if(allowed===true||allowed===1)return true;
+ if(allowed===false||allowed===0)return false;
+ throw Error('vk-check-unavailable');
+}
 export function createVkSender({serviceToken,remindersEnabled=true,alertsEnabled=false,adminId,fetcher=fetch}){
  const send=(userId,message)=>sendAppNotification({serviceToken,userId,message,fetcher});
  return {

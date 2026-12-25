@@ -64,7 +64,12 @@ export function createStore(db,catalog,session){
     }
     await tx.query('INSERT INTO korovin_players(vk_user_id,state) VALUES($1,$2) ON CONFLICT DO NOTHING',[user.userId,JSON.stringify(newPlayer())]);
     const {rows:[p]}=await tx.query('SELECT state FROM korovin_players WHERE vk_user_id=$1 FOR UPDATE',[user.userId]);
-    const state=beginVisit(p.state),showIntro=!state.seen.home;state.seen.home=true;state.settings.notifications=user.notifications===true&&(!state.notificationOptOutAt||Number(user.signedAt)>state.notificationOptOutAt);
+    const state=beginVisit(p.state),showIntro=!state.seen.home;state.seen.home=true;
+    // Never let a cached signed launch overwrite a more recent verified
+    // choice. Local opt-out is sticky until the user explicitly enables.
+    if(state.notificationOptOutAt)state.settings.notifications=false;
+    else if(!state.notificationVerifiedAt||Number(user.signedAt)>state.notificationVerifiedAt)
+     state.settings.notifications=user.notifications===true;
     await tx.query('UPDATE korovin_players SET state=$2,last_visit=$3,last_reminder_attempt=NULL,updated_at=now() WHERE vk_user_id=$1',[user.userId,JSON.stringify(state),new Date(now)]);
     await tx.query('INSERT INTO korovin_legal(vk_user_id,agreement_version,privacy_version) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[user.userId,legal.agreementVersion,legal.privacyVersion]);
     // Only store a hash, never the bearer token itself; no VK account profile.
@@ -99,6 +104,19 @@ export function createStore(db,catalog,session){
    if(session)return readPlayer(userId,(_,state)=>apiView(state,catalog,now));
    const {rows:[p]}=await db.query('SELECT state FROM korovin_players WHERE vk_user_id=$1',[userId]);
    return p?apiView(p.state,catalog,now):null;
+  },
+  async setNotificationPermission(userId,enabled,requestedAt,now){
+   return readPlayer(userId,async(tx,state)=>{
+    // A concurrent opt-out wins over an earlier in-flight verification.
+    if(enabled&&state.notificationOptOutAt>=requestedAt)
+     throw Object.assign(Error('notification-changed'),{status:409});
+    state.settings.notifications=enabled;
+    state.notificationVerifiedAt=now;
+    if(enabled)delete state.notificationOptOutAt;
+    else state.notificationOptOutAt=now;
+    await tx.query('UPDATE korovin_players SET state=$2,updated_at=now() WHERE vk_user_id=$1',[userId,JSON.stringify(state)]);
+    return apiView(state,catalog,now);
+   });
   },
   async getOrders(userId){
    return readPlayer(userId,async tx=>(await tx.query('SELECT order_id,status,credited,reversed,test FROM korovin_orders WHERE vk_user_id=$1 ORDER BY created_at DESC LIMIT 30',[userId])).rows);
