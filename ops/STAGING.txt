@@ -182,3 +182,14 @@ while stage is empty and closed. Short separate API and DB, synthetic
 35 players/280 requests, concurrency 5/10/20; 175 unique opens, no real
 VK/S3, constrained transient service. Results not full production load
 benchmark. Abort if less than 768 MiB available memory.
+
+25 December: bounded VDS capacity PASSED from 54e4c077. 35 synthetic
+players, 280 requests, 175 unique opens, 0 errors. Concurrency 5/10/20:
+p95 493/291/386 ms, max 514/311/415 ms. Both services active.
+Owner approved both first legal editions (v1, 25.12.2026).
+Build contains public/legal/agreement-v1.pdf and privacy-v1.pdf.
+Hash agreement: 6c191cf959fe740aa3925b7355e91ca0b17f329b9bd4511bec605e07aa2c3815
+Hash privacy:   4691bcd45f297555f73feb384d0cff8daaa62f4440dad49ab544edfc7ad9797f
+Deploy empty stage first, confirm backup uploader finished successfully,
+then run enable-closed-vk.sh with v1 and the exact hashes above.
+Start with owner only, separate VK test group URL; no production changes.
