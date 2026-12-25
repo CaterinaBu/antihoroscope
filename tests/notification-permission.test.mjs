@@ -14,6 +14,8 @@ test('permission bridge uses actual supported method, handles rejection and alwa
  assert.deepEqual(await setNotificationPermission(false,{...bridge,send:async()=>({result:false})},20),{status:'declined'});
  assert.deepEqual(await setNotificationPermission(true,{...bridge,send:async()=>{throw {error_type:'client_error',error_data:{error_code:4}};}},20),{status:'declined'});
  assert.deepEqual(await setNotificationPermission(true,{...bridge,send:async()=>{throw {error_type:'api_error',error_data:{error_code:15}};}},20),{status:'failed',code:15});
+ assert.deepEqual(await setNotificationPermission(true,{...bridge,send:async()=>{throw {error_type:'client_error',error_data:{error_code:6,error_reason:'VKWebAppAllowNotifications. Unsupported platform. Notifications are not allowed for untrusted apps.'}};}},20),{status:'untrusted'});
+ assert.deepEqual(await setNotificationPermission(true,{...bridge,send:async()=>{throw {error_type:'api_error',error_data:{error_code:6,error_msg:'Too many requests per second'}};}},20),{status:'failed',code:6});
  assert.deepEqual(await setNotificationPermission(true,{...bridge,send:()=>new Promise(()=>{})},10),{status:'timeout'});
  assert.deepEqual(await setNotificationPermission(true,{...bridge,supportsAsync:()=>new Promise(()=>{})},10),{status:'confirmed'});
  assert.deepEqual(await setNotificationPermission(true,{...bridge,supportsAsync:async()=>false},20),{status:'unsupported'});

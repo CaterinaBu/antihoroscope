@@ -160,6 +160,7 @@ function GameBody({state,gateway,setState,vkReady,onDeleted}) {
     setNotificationStatus('Уведомления включены.');
    }catch(e){
     if(e.message==='notification-permission-denied'){
+     if(result.status==='untrusted'){setNotificationStatus('ВКонтакте пока не разрешает уведомления для этой игры. Попробуйте позже.');return;}
      const detail=result.status==='timeout'?'VK не ответил на запрос. ':result.status==='unsupported'?'Этот клиент VK не поддерживает запрос разрешения. ':result.status==='failed'&&result.code?'VK вернул ошибку №'+result.code+'. ':'';
      setNotificationStatus(detail+'Разрешение не подтверждено. Попробуйте открыть игру заново в VK.');
     }else if(e.message==='notification-changed')setNotificationStatus('Настройка изменилась на другом устройстве. Повторите попытку.');

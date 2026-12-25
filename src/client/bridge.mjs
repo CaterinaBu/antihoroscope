@@ -44,6 +44,7 @@ export async function setNotificationPermission(value,client=bridge,timeoutMs=12
   if(e?.message==='bridge-timeout')return {status:'timeout'};
   const code=e?.error_data?.error_code;
   if(e?.error_type==='client_error'&&Number(code)===4)return {status:'declined'};
+  if(value&&e?.error_type==='client_error'&&Number(code)===6&&/notifications are not allowed for untrusted apps/i.test(e.error_data?.error_reason??''))return {status:'untrusted'};
   return {status:'failed',...(Number.isInteger(code)?{code}:{})};
  }
 }
