@@ -77,3 +77,13 @@ Rollback files path /opt/korovin-stage/rollback-<release>; only empty-stage
 update supported, so pre-update dump contains no real user data. Do not
 rerun if a failure left rollback material. Do not promote this procedure
 to a populated production database; plan a separately verified migration.
+
+25 December VDS verification confirmed for release 9bd327f:
+- STAGE UPDATE PASSED and VDS STAGE VERIFICATION PASSED;
+- eight-table live stage empty, HTTPS gate closed, both services active;
+- 29,257-byte actual dump restored, full synthetic fixture restored,
+  HTTP deletion and reapplication of a known deletion passed;
+- rotation probe passed, backup Result=success, timer active;
+- no real players; temporary test databases/role removed.
+These are verified local-backup results, not off-site recovery or real
+VK launch. Keep the deployed release pinned when rerunning verify-stage.sh.
