@@ -3,19 +3,17 @@ import {makeHttpServer} from './http.mjs';
 import {createVkSender,runNotifications} from './notifications.mjs';
 import {catalog} from './catalog.mjs';
 import {createDeletionJournal} from './deletion-journal.mjs';
+import {stageAccess} from './stage-access.mjs';
 const env=process.env;
 if(!env.DATABASE_URL||!env.VK_APP_ID||!env.VK_APP_SECRET)throw Error('DATABASE_URL, VK_APP_ID and VK_APP_SECRET are required');
 // Explicit identity gate before executing any migration. Never use Historical Archive's DB.
 const expectedDatabase=env.DB_EXPECTED_NAME,expectedRole=env.DB_EXPECTED_ROLE;
 if(!/^korovin_(stage|prod)$/.test(expectedDatabase||'')||expectedRole!==expectedDatabase+'_app')
  throw Error('DB_EXPECTED_NAME and DB_EXPECTED_ROLE must identify a dedicated Korovin database and role');
-// Staging is closed by default even if the legal switch is enabled. Only
-// verified VK IDs explicitly configured on this server are eligible.
+// Closed by default. The owner explicitly enables verified VK launch for
+// the first test phase without maintaining a second tester list.
 const staging=expectedDatabase==='korovin_stage';
-const testUserIds=staging?(env.VK_TEST_USER_IDS||'').split(',').map(x=>x.trim()).filter(Boolean):undefined;
-if(staging&&testUserIds.some(id=>!/^([1-9]\d{0,18})$/.test(id)))throw Error('Invalid staging allowlist');
-if(staging&&env.PAYMENT_MODE==='live')throw Error('Live payments forbidden on staging');
-if(staging&&env.PAYMENT_MODE==='test'&&!testUserIds.includes(env.PAYMENT_TEST_USER))throw Error('Test payment user not allowlisted');
+const testUserIds=staging?stageAccess(env):undefined;
 let journal;
 if(env.LEGAL_ENABLED==='true'){
  const expectedSocket=staging?'/run/korovin-stage-deletion/journal.sock':'/run/korovin-prod-deletion/journal.sock';

@@ -28,7 +28,7 @@ Commands after reviewing resource/port/software output and remote CI:
    sufficient space. Never restore into Historical Archive or over stage.
 6. Confirm separate off-site backups and retention before real player data.
 7. Configure an isolated HTTPS origin with the legal gate closed. After legal
-   docs, credentials, test allowlist and off-site backup are ready, connect the
+   docs, credentials, chosen VK test-access mode and off-site backup are ready, connect the
    VK test URL. No public merge.
 
 Stop only the new process if needed: systemctl stop korovin-stage.service
@@ -53,7 +53,7 @@ Confirmed on 23 December 2026:
   is ONLY for the documented pre-HTTPS rollback with matching env backup,
   installed static files and issued certificate; not a routine deploy.
 - Before accepting real VK data: approve and publish legal documents,
-  implement and verify a test-account allowlist, configure real credentials
+  verify the approved VK test-access mode, configure real credentials
   securely on the server, verify off-site backup, then test inside VK.
 
 25 December: empty stage update and deletion/restore rehearsal:
@@ -69,8 +69,8 @@ Confirmed on 23 December 2026:
    reapplication of a known synthetic deletion to a restored copy.
 4. Do not enable legal or real VK key yet. Need approved/published docs,
    verified separate external backup and restore with durable deletion
-   reconciliation, explicit test-account allowlist and VK test group/URL.
-   Use VK_TEST_USER_IDS on stage (empty denies all). Keep payments,
+   reconciliation and VK test group/URL. Default stage access denies all;
+   explicit verified mode replaces the manual VK ID list. Keep payments,
    banners, notifications and rewards disabled for initial closed test.
 
 Rollback files path /opt/korovin-stage/rollback-<release>; only empty-stage
@@ -167,16 +167,18 @@ Closed VK setup after approval only:
   (agreement-<version>.pdf and privacy-<version>.pdf), deploy via reviewed
   empty-stage update. Ensure RKN operator notification covers game and
   check changes to information previously notified. No live URL switch.
-- bash ops/enable-closed-vk.sh --confirmed-closed-vk <agreement-version> <agreement-sha256> <privacy-version> <privacy-sha256>
-  Prompts for numeric test IDs and protected key in SSH only, verifies
-  exact HTTPS documents, independent journal, backup receipt, empty stage,
-  restricts access to explicit users and keeps other integrations off.
+- bash ops/enable-closed-vk.sh --confirmed-verified-vk <agreement-version> <agreement-sha256> <privacy-version> <privacy-sha256>
+  Prompts only for the protected key in SSH, verifies exact HTTPS documents,
+  independent journal, successful completed backup upload, empty stage,
+  enables signed VK launches without a secondary ID list; explicit current
+  legal consent remains mandatory and integrations stay off.
   Extends timeout of own stage proxy to 50s (client deletion timeout 55s,
   journal client timeout 45s). Rollbacks only own files on failure.
   Synthetic signature test does not establish actual VK authentication.
 - Only after server verification configure a separate test group with stage
-  HTTPS URL, not existing production URL/settings. Begin with the owner
-  only; obtain separate acceptance for adding any more testers.
+  HTTPS URL, not existing production URL/settings. No manual ID list;
+  share only with intended testers. Any holder of a valid signed launch
+  for this app who reaches the stage can consent and enter.
 Before opening closed VK access: bash ops/verify-stage-capacity.sh --confirmed-bounded-load
 while stage is empty and closed. Short separate API and DB, synthetic
 35 players/280 requests, concurrency 5/10/20; 175 unique opens, no real
@@ -192,4 +194,14 @@ Hash agreement: 6c191cf959fe740aa3925b7355e91ca0b17f329b9bd4511bec605e07aa2c3815
 Hash privacy:   4691bcd45f297555f73feb384d0cff8daaa62f4440dad49ab544edfc7ad9797f
 Deploy empty stage first, confirm backup uploader finished successfully,
 then run enable-closed-vk.sh with v1 and the exact hashes above.
-Start with owner only, separate VK test group URL; no production changes.
+Separate VK test group URL; no production changes.
+
+25 December: VDS release 8f22273 update PASSED (all eight empty tables,
+legal gate closed, both services active). Owner explicitly approved dropping
+the secondary server VK ID list. Supersedes earlier owner-only steps;
+VK_STAGE_ACCESS=verified is explicit, default allowlist/empty still denies all.
+The verified mode rejects live/test payments and enabled external settings;
+separate test-payment work still requires intentionally scoped mode.
+Deploy the changed release while the stage is empty; run the updated
+--confirmed-verified-vk command only after the S3 uploader has finished.
+Actual VK launch inside the test group remains to be checked.

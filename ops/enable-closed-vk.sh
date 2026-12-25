@@ -2,11 +2,12 @@
 # Only after document owner approval/publication, confirmation of RKN
 # coverage and bounded capacity check. No changes to VK cabinet or main;
 # actual test group URL is configured separately AFTER this succeeds.
+# Verified VK access has no secondary ID allowlist; payment/integrations stay off.
 set -euo pipefail
 umask 077
 src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$src/offsite-common.sh"
-[[ $(id -u) = 0 && $# = 5 && $1 = --confirmed-closed-vk ]] || { echo 'Root and confirmed document versions/hashes required'; exit 1; }
+[[ $(id -u) = 0 && $# = 5 && $1 = --confirmed-verified-vk ]] || { echo 'Root and confirmed document versions/hashes required'; exit 1; }
 av=$2; ah=$3; pv=$4; ph=$5
 [[ $av =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ && $pv =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ && $ah =~ ^[a-f0-9]{64}$ && $ph =~ ^[a-f0-9]{64}$ ]]
 load_offsite
@@ -15,7 +16,10 @@ check_stage_closed
 for unit in korovin-stage-backup.timer korovin-stage-deletion.service nginx.service; do systemctl is-active --quiet "$unit"; done
 require_private_file "$offsite_receipt"
 [[ $(find "$offsite_receipt" -mmin -2160 -print) = "$offsite_receipt" ]]
-[[ $(systemctl show korovin-stage-offsite.service -p Result --value) = success ]]
+[[ $(systemctl show korovin-stage-offsite.service -p ActiveState --value) = inactive &&
+   $(systemctl show korovin-stage-offsite.service -p Result --value) = success &&
+   $(systemctl show korovin-stage-offsite.service -p ExecMainStatus --value) = 0 ]] ||
+  { echo 'Wait for a successfully completed off-site backup upload before enabling VK'; exit 1; }
 [[ $(runuser -u korovin-stage -- curl --noproxy '*' --unix-socket /run/korovin-stage-deletion/journal.sock -sS --max-time 20 -o /dev/null -w '%{http_code}' http://localhost/ready) = 204 ]]
 [[ ! -e "$recovery_key" ]]
 cfg=/etc/korovin-stage/api.env
@@ -57,12 +61,12 @@ cleanup(){
   fi
   echo 'Closed setup incomplete; own configuration rolled back. Do not rerun blindly.'
  fi
- unset secret ids
+ unset secret
  if [[ -n $envtemp ]]; then rm -f -- "$envtemp"; fi
  rm -rf -- "$work"
  echo "Stage: $(systemctl is-active korovin-stage.service || true)"
  echo "Historical Archive: $(systemctl is-active historical-archive.service || true)"
- if [[ $success = true && $rc = 0 ]]; then echo 'CLOSED VK SERVER READY; set ONLY the test-group URL in VK'; else echo 'CLOSED VK SETUP NOT COMPLETED'; fi
+ if [[ $success = true && $rc = 0 ]]; then echo 'VK TEST SERVER READY; set ONLY the test-group URL in VK'; else echo 'VK TEST SETUP NOT COMPLETED'; fi
  exit "$rc"
 }
 trap cleanup EXIT
@@ -77,8 +81,6 @@ done
 echo 'Both approved versioned PDFs verified HTTPS byte-for-byte.'
 # No command-line arguments, environment variables, shell history or chat
 # contain the real VK secret. Enter only in this SSH hidden prompt.
-read -r -p 'VK numeric tester IDs (comma-separated; initially only owner): ' ids </dev/tty
-[[ $ids =~ ^[1-9][0-9]{0,18}(,[1-9][0-9]{0,18}){0,9}$ ]] || { echo 'Invalid test ID list'; exit 1; }
 read -r -s -p 'VK protected application key (hidden input): ' secret </dev/tty
 echo
 [[ $secret =~ ^[A-Za-z0-9_-]{16,128}$ ]] || { echo 'Unexpected protected key format'; exit 1; }
@@ -92,18 +94,18 @@ if [[ $old_timeout_count = 1 ]]; then
  systemctl reload nginx
 fi
 # Copy unrelated variables without printing them. Replace exactly the
-# expected gate/secret/allowlist/version values using shell builtins.
+# expected gate/secret/access-mode/version values using shell builtins.
 envtemp=$(mktemp /etc/korovin-stage/.closed-vk.XXXXXX)
 {
  while IFS= read -r line || [[ -n $line ]]; do
   case "${line%%=*}" in
-   VK_APP_SECRET|VK_TEST_USER_IDS|LEGAL_ENABLED|DELETION_JOURNAL_SOCKET|AGREEMENT_URL|AGREEMENT_VERSION|PRIVACY_URL|PRIVACY_VERSION) continue;;
+   VK_APP_SECRET|VK_STAGE_ACCESS|VK_TEST_USER_IDS|LEGAL_ENABLED|DELETION_JOURNAL_SOCKET|AGREEMENT_URL|AGREEMENT_VERSION|PRIVACY_URL|PRIVACY_VERSION) continue;;
    *) printf '%s\n' "$line";;
   esac
  done <"$cfg"
- printf 'VK_APP_SECRET=%s\nVK_TEST_USER_IDS=%s\nLEGAL_ENABLED=true\nDELETION_JOURNAL_SOCKET=/run/korovin-stage-deletion/journal.sock\nAGREEMENT_URL=%s\nAGREEMENT_VERSION=%s\nPRIVACY_URL=%s\nPRIVACY_VERSION=%s\n' "$secret" "$ids" "$aurl" "$av" "$purl" "$pv"
+ printf 'VK_APP_SECRET=%s\nVK_STAGE_ACCESS=verified\nVK_TEST_USER_IDS=\nLEGAL_ENABLED=true\nDELETION_JOURNAL_SOCKET=/run/korovin-stage-deletion/journal.sock\nAGREEMENT_URL=%s\nAGREEMENT_VERSION=%s\nPRIVACY_URL=%s\nPRIVACY_VERSION=%s\n' "$secret" "$aurl" "$av" "$purl" "$pv"
 } >"$envtemp"
-unset secret ids
+unset secret
 chmod 0600 "$envtemp"
 env_changed=true
 mv -- "$envtemp" "$cfg"
@@ -119,5 +121,5 @@ env -i PATH=/usr/bin:/bin:/usr/local/bin node "$src/probe-closed-vk.mjs"
 [[ $(count_stage_tables korovin_stage | grep -c '=0$') = 8 ]]
 systemctl is-active --quiet historical-archive.service
 systemctl is-active --quiet korovin-stage.service
-echo 'No real profile created. Payments, ads and all notifications remain disabled.'
+echo 'No profile created. No secondary VK ID list; payments, ads and notifications remain disabled.'
 success=true

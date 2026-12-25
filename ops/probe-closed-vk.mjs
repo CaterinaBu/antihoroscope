@@ -10,12 +10,13 @@ try{
  assert.equal(env.LEGAL_ENABLED,'true');
  assert.equal(env.VK_APP_ID,'54305603');assert.ok(env.VK_APP_SECRET);
  assert.equal(env.APP_ORIGINS,origin);
- const ids=env.VK_TEST_USER_IDS.split(',');
- assert.ok(ids.length>0);
- const outsider=['9999999999999999999','9999999999999999998','9999999999999999997'].find(x=>!ids.includes(x));
- assert.ok(outsider);
- const signed=id=>{
-  const query='vk_app_id='+env.VK_APP_ID+'&vk_ts='+Math.floor(Date.now()/1000)+'&vk_user_id='+id;
+ assert.equal(env.VK_STAGE_ACCESS,'verified');assert.equal(env.VK_TEST_USER_IDS,'');
+ assert.equal(env.PAYMENT_MODE,'off');
+ for(const flag of ['BANNER_ENABLED','NOTIFICATION_SETTINGS','REMINDERS_ENABLED','CONTENT_ALERTS_ENABLED'])assert.equal(env[flag],'false');
+ const ids=['9999999999999999999','9999999999999999998'];
+ const ts=Math.floor(Date.now()/1000);
+ const signed=(id,stamp=ts,appId=env.VK_APP_ID)=>{
+  const query='vk_app_id='+appId+'&vk_ts='+stamp+'&vk_user_id='+id;
   return '?'+query+'&sign='+createHmac('sha256',env.VK_APP_SECRET).update(query).digest('base64url');
  };
  const post=(path,body,requestOrigin=origin)=>fetch(origin+'/api'+path,{
@@ -26,11 +27,17 @@ try{
  assert.equal(config.status,200);
  assert.deepEqual(await config.json(),{legal:{agreement:{url:env.AGREEMENT_URL,version:env.AGREEMENT_VERSION},privacy:{url:env.PRIVACY_URL,version:env.PRIVACY_VERSION}},available:true});
  const unsigned=await post('/session',{});assert.equal(unsigned.status,401);assert.equal((await unsigned.json()).code,'invalid-launch');
- const denied=await post('/session',{launch:signed(outsider),accepted:true,agreementVersion:env.AGREEMENT_VERSION,privacyVersion:env.PRIVACY_VERSION});
- assert.equal(denied.status,403);assert.equal((await denied.json()).code,'test-access-denied');
- const beforeConsent=await post('/session',{launch:signed(ids[0])});
- assert.equal(beforeConsent.status,403);assert.equal((await beforeConsent.json()).code,'legal-consent-required');
+ // No real requests or accepted current consent here: the live stage must stay empty.
+ for(const launch of [signed(ids[0]).replace(ids[0],ids[1]),signed(ids[0],ts-86401),signed(ids[0],ts,'54305604')]){
+  const invalid=await post('/session',{launch});assert.equal(invalid.status,401);assert.equal((await invalid.json()).code,'invalid-launch');
+ }
+ for(const id of ids){
+  const beforeConsent=await post('/session',{launch:signed(id)});
+  assert.equal(beforeConsent.status,403);assert.equal((await beforeConsent.json()).code,'legal-consent-required');
+ }
+ const oldVersions=await post('/session',{launch:signed(ids[0]),accepted:true,agreementVersion:'unapproved-probe-version',privacyVersion:'unapproved-probe-version'});
+ assert.equal(oldVersions.status,403);assert.equal((await oldVersions.json()).code,'legal-consent-required');
  const foreign=await post('/session',{},'https://example.invalid');assert.equal(foreign.status,403);
  const payment=await post('/vk/payment',{});assert.equal(payment.status,503);
- console.log('Closed HTTPS: current documents, unsigned/rejected account, pre-consent gate, CORS and disabled payment verified.');
-}catch{console.error('Closed HTTPS probe failed; no credentials or identifiers printed.');process.exitCode=1;}
+ console.log('Verified VK HTTPS: invalid/tampered/expired/wrong-app launch rejected, two synthetic IDs reach consent, old versions rejected, CORS and disabled payment verified.');
+}catch{console.error('Verified VK HTTPS probe failed; no credentials or identifiers printed.');process.exitCode=1;}

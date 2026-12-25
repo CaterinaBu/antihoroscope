@@ -4,6 +4,7 @@ import {createHmac} from 'node:crypto';
 import {verifyLaunch} from '../server/vk-auth.mjs';
 import {openDatabase,createStore,cleanExpired} from '../server/database.mjs';
 import {makeHttpServer} from '../server/http.mjs';
+import {stageAccess} from '../server/stage-access.mjs';
 import {executeTransaction} from '../src/game/transaction.mjs';
 import {dayKeyAt} from '../src/game/rules.mjs';
 const now=Date.parse('2026-12-22T01:00:00Z'),secret='synthetic-test-only',appId='54305603';
@@ -119,5 +120,40 @@ test('closed staging allowlist, revoked session cannot mutate a re-created profi
   await assert.rejects(()=>stale.getOrders('123'),/session-expired/);
   assert.equal((await store.getView('123',now)).balance,10);
   assert.equal((await post('/profile/delete',{confirm:true},token)).status,401);
+ }finally{await new Promise(resolve=>stage.close(resolve));await db.close();}
+});
+
+
+test('verified VK staging accepts any correctly signed ID only after current consent, integrations remain off',async()=>{
+ const db=await openDatabase({local:true});
+ const access=stageAccess({VK_STAGE_ACCESS:'verified',PAYMENT_MODE:'off'});
+ const stage=makeHttpServer({database:db,catalog,config:{...config,testUserIds:access,payment:{mode:'off'}},now:()=>now,rng:()=>0});
+ try{
+  await new Promise(resolve=>stage.listen(0,'127.0.0.1',resolve));
+  const api='http://127.0.0.1:'+stage.address().port;
+  const post=(path,body,token,origin)=>fetch(api+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(origin?{Origin:origin}:{})},body:JSON.stringify(body)});
+  const accept=user=>({launch:sign(user),accepted:true,agreementVersion:'test1',privacyVersion:'test1'});
+  for(const raw of ['',sign('123').replace('123','456'),sign('123',Math.floor(now/1000)-86401),sign('123',Math.floor(now/1000),'54305604')]){
+   const rejected=await post('/session',{...accept('123'),launch:raw});assert.equal(rejected.status,401);assert.equal((await rejected.json()).code,'invalid-launch');
+  }
+  for(const id of ['123','456']){
+   const r=await post('/session',{launch:sign(id)});assert.equal(r.status,403);assert.equal((await r.json()).code,'legal-consent-required');
+  }
+  assert.equal((await post('/session',{...accept('123'),privacyVersion:'old'})).status,403);
+  assert.equal((await post('/session',accept('123'),null,'https://wrong.invalid')).status,403);
+  for(const table of ['players','legal','sessions'])assert.equal((await db.query('SELECT count(*) AS n FROM korovin_'+table)).rows[0].n,0);
+  const a=await post('/session',accept('123')),b=await post('/session',accept('456'));
+  assert.equal(a.status,200);assert.equal(b.status,200);
+  const first=await a.json(),second=await b.json();
+  assert.deepEqual(first.features,{payments:false,reward:false,banner:false,notificationSettings:false});assert.deepEqual(second.features,first.features);
+  assert.equal(first.state.balance,10);assert.equal(second.state.balance,10);assert.notEqual(first.token,second.token);
+  assert.equal((await post('/vk/payment',{})).status,503);
+  assert.equal((await post('/ad/start',{},first.token)).status,503);
+  const store=createStore(db,catalog);
+  assert.equal(await store.identify(first.token,now),'123');assert.equal(await store.identify(second.token,now),'456');
+  assert.equal((await post('/profile/delete',{confirm:true},first.token)).status,200);
+  assert.equal((await post('/session',{launch:sign('123')})).status,403);
+  assert.equal((await fetch(api+'/state',{headers:{Authorization:'Bearer '+first.token}})).status,401);
+  assert.equal((await fetch(api+'/state',{headers:{Authorization:'Bearer '+second.token}})).status,200);
  }finally{await new Promise(resolve=>stage.close(resolve));await db.close();}
 });
