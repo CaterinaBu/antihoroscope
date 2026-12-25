@@ -87,3 +87,21 @@ to a populated production database; plan a separately verified migration.
 - no real players; temporary test databases/role removed.
 These are verified local-backup results, not off-site recovery or real
 VK launch. Keep the deployed release pinned when rerunning verify-stage.sh.
+
+Dedicated off-site preparation (no timer yet):
+- Create new PRIVATE Beget S3 bucket with a name ending -korovin-backups.
+- bash ops/configure-offsite.sh --confirmed-new-private-bucket <bucket> https://s3.ru1.storage.beget.cloud
+  Enter that bucket's Access/Secret keys only at hidden SSH prompts.
+  Never paste keys in chat. Config /etc/korovin-stage/offsite is root-only.
+- bash ops/offsite-backup.sh
+- bash ops/verify-offsite.sh --confirmed-empty-restore
+  Validates ciphertext download, anonymous access restriction and
+  plaintext dump, restores eight tables to a disposable database.
+- Move root-only recovery key OFF VDS securely, verify the saved copy
+  and remove temporary server key only with owner confirmation. Never
+  use Archive credentials or share this recovery key. Daily uploader
+  only needs the age public recipient.
+- Enable dedicated scheduled upload only after successful restore and
+  key custody. Retention seven days, rotation scoped to stage/dumps.
+  A deleted-profile reconciliation journal is still required before
+  any real-user traffic/restoration. Do not enable legal yet.
