@@ -16,8 +16,8 @@ export function stageAccess(env){
   if(payment==='test'&&!idPattern.test(env.PAYMENT_TEST_USER||''))throw Error('Explicit test payment recipient required');
   if(enabled(env,'REMINDERS_ENABLED')&&(!idPattern.test(env.VK_INTEGRATION_TEST_USER_ID||'')||!env.VK_SERVICE_TOKEN||!enabled(env,'NOTIFICATION_SETTINGS')))
    throw Error('Test reminders require one recipient, permission setting and service token');
-  if(enabled(env,'CONTENT_ALERTS_ENABLED')&&(!idPattern.test(env.VK_ADMIN_USER_ID||'')||!env.VK_ADMIN_MESSAGE_TOKEN))
-   throw Error('Test alerts require one administrator and token');
+  if(enabled(env,'CONTENT_ALERTS_ENABLED')&&(!idPattern.test(env.VK_ADMIN_USER_ID||'')||!env.VK_SERVICE_TOKEN||!enabled(env,'NOTIFICATION_SETTINGS')))
+   throw Error('Test alerts require one administrator, app permission setting and service token');
   return undefined;
  }
  if(reward!=='off')throw Error('Test reward requires explicit integration-test mode');

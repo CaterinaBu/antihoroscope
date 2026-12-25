@@ -27,6 +27,6 @@ test('integration-test admits signed users, scopes test payment and messages, fo
  for(const override of [{PAYMENT_MODE:'live'},{PAYMENT_TEST_USER:''},{VK_TEST_USER_IDS:'123'},{REWARD_MODE:'live'},{REMINDERS_ENABLED:'true'},{CONTENT_ALERTS_ENABLED:'true'}]){
   assert.throws(()=>stageAccess({...base,...override}));
  }
- assert.equal(stageAccess({...base,REMINDERS_ENABLED:'true',VK_INTEGRATION_TEST_USER_ID:'123',VK_SERVICE_TOKEN:'synthetic',CONTENT_ALERTS_ENABLED:'true',VK_ADMIN_USER_ID:'123',VK_ADMIN_MESSAGE_TOKEN:'synthetic'}),undefined);
+ assert.equal(stageAccess({...base,REMINDERS_ENABLED:'true',VK_INTEGRATION_TEST_USER_ID:'123',VK_SERVICE_TOKEN:'synthetic',CONTENT_ALERTS_ENABLED:'true',VK_ADMIN_USER_ID:'123'}),undefined);
  assert.throws(()=>stageAccess({VK_STAGE_ACCESS:'verified',REWARD_MODE:'stage-bridge-test'}));
 });

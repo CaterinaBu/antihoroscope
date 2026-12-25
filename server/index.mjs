@@ -35,13 +35,13 @@ const server=makeHttpServer({database,catalog,config:{
 }});
 server.listen(Number(env.PORT||4203),env.HOST||'127.0.0.1',()=>console.log('Korovin API ready'));
 const sender=createVkSender({
- serviceToken:env.REMINDERS_ENABLED==='true'?env.VK_SERVICE_TOKEN:null,
- adminToken:env.CONTENT_ALERTS_ENABLED==='true'?env.VK_ADMIN_MESSAGE_TOKEN:null,adminId:env.VK_ADMIN_USER_ID
+ serviceToken:env.VK_SERVICE_TOKEN,remindersEnabled:env.REMINDERS_ENABLED==='true',
+ alertsEnabled:env.CONTENT_ALERTS_ENABLED==='true',adminId:env.VK_ADMIN_USER_ID
 });
 let working=false, nextCleanup=0;
 const timer=setInterval(async()=>{if(working)return;working=true;try{
  if(Date.now()>=nextCleanup){await cleanExpired(database);nextCleanup=Date.now()+3600000;}
- if(sender.reminder||sender.admin)await runNotifications(database,sender,Date.now(),{reminderUserId:integrationTest?env.VK_INTEGRATION_TEST_USER_ID:undefined});
+ if(sender.reminder||sender.admin)await runNotifications(database,sender,Date.now(),{reminderUserId:integrationTest?env.VK_INTEGRATION_TEST_USER_ID:undefined,adminUserId:env.VK_ADMIN_USER_ID});
 
 }catch{console.error('Korovin maintenance failure');}finally{working=false;}},60000);
 timer.unref();

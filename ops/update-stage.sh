@@ -5,9 +5,11 @@
 set -euo pipefail
 umask 077
 [[ $(id -u) = 0 && $# = 1 ]] || { echo 'Root + explicit stage confirmation required'; exit 1; }
+active_integrations=false
 case "$1" in
  --confirmed-empty-stage-update) populated=false; legal=false;;
  --confirmed-populated-stage-update) populated=true; legal=true;;
+ --confirmed-integrations-stage-update) populated=true; legal=true; active_integrations=true;;
  *) echo 'Unknown stage confirmation'; exit 1;;
 esac
 src=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -27,9 +29,27 @@ for cmd in git node npm runuser curl pg_dump pg_restore psql systemctl flock; do
 [[ -d "$app" && ! -L "$app" && -d "$web" && ! -L "$web" && -f "$backup" && ! -L "$backup" && -f "$env" && ! -L "$env" ]]
 [[ ! -e "$rollback" && ! -L "$rollback" ]] || { echo 'Update rollback directory already exists; inspect first'; exit 1; }
 [[ $(stat -c '%u:%a' "$env") = 0:600 ]] || { echo 'Unsafe stage env permissions'; exit 1; }
-for flag in DB_EXPECTED_NAME=korovin_stage DB_EXPECTED_ROLE=korovin_stage_app HOST=127.0.0.1 PORT=4203 "APP_ORIGINS=$origin" "LEGAL_ENABLED=$legal" PAYMENT_MODE=off BANNER_ENABLED=false NOTIFICATION_SETTINGS=false REMINDERS_ENABLED=false CONTENT_ALERTS_ENABLED=false; do
+for flag in DB_EXPECTED_NAME=korovin_stage DB_EXPECTED_ROLE=korovin_stage_app HOST=127.0.0.1 PORT=4203 "APP_ORIGINS=$origin" "LEGAL_ENABLED=$legal"; do
   grep -Fxq "$flag" "$env" || { echo "Unexpected stage setting: $flag"; exit 1; }
 done
+if [[ $active_integrations = true ]]; then
+  grep -Fxq VK_STAGE_ACCESS=integration-test "$env"
+  grep -Eq '^PAYMENT_MODE=(off|test)$' "$env"
+  grep -Fxq CONTENT_ALERTS_ENABLED=false "$env"
+  ! grep -q '^VK_ADMIN_MESSAGE_TOKEN=' "$env"
+  # Validate both configuration and scope privately with the reviewed policy.
+  node --input-type=module - "$env" "$src/server/stage-access.mjs" <<'JS'
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+const {stageAccess}=await import(pathToFileURL(process.argv[3]).href);
+const e=Object.fromEntries(readFileSync(process.argv[2],'utf8').split(/\r?\n/).filter(x=>/^[A-Z_]+=/.test(x)).map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]));
+if(e.VK_STAGE_ACCESS!=='integration-test'||stageAccess(e)!==undefined)throw Error('Invalid integration test configuration');
+JS
+else
+  for flag in PAYMENT_MODE=off BANNER_ENABLED=false NOTIFICATION_SETTINGS=false REMINDERS_ENABLED=false CONTENT_ALERTS_ENABLED=false; do
+    grep -Fxq "$flag" "$env" || { echo "Unexpected stage setting: $flag"; exit 1; }
+  done
+fi
 for svc in historical-archive.service korovin-stage.service korovin-stage-backup.timer nginx.service; do systemctl is-active --quiet "$svc"; done
 [[ $(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo) -ge 512 ]] || { echo 'Available RAM below 512 MiB'; exit 1; }
 for path in /var/tmp "$base" "$web" /var/backups/korovin-stage; do
@@ -40,7 +60,7 @@ config_before=$(curlstage -fsS "$origin/api/config")
 if [[ $populated = true ]]; then
   load_offsite
   require_private_file "$offsite_receipt"
-  grep -Fxq VK_STAGE_ACCESS=verified "$env"
+  if [[ $active_integrations = false ]]; then grep -Fxq VK_STAGE_ACCESS=verified "$env"; fi
   grep -Fxq VK_TEST_USER_IDS= "$env"
   [[ $(systemctl show korovin-stage-backup.service -p OnSuccess --value) = korovin-stage-offsite.service ]]
   systemctl is-active --quiet korovin-stage-deletion.service
@@ -188,7 +208,11 @@ done
 [[ "$(curlstage -fsS "$origin/api/config")" = "$config_before" ]]
 if [[ $populated = true ]]; then
   expected=401
-  [[ $(curlstage -sS -o /dev/null -w '%{http_code}' -H "Origin: $origin" -H 'Content-Type: application/json' -d '{}' "$origin/api/vk/payment") = 503 ]]
+  if grep -Fxq PAYMENT_MODE=off "$env"; then
+    [[ $(curlstage -sS -o /dev/null -w '%{http_code}' -H "Origin: $origin" -H 'Content-Type: application/json' -d '{}' "$origin/api/vk/payment") = 503 ]]
+  else
+    [[ "$(curlstage -fsS -H "Origin: $origin" -H 'Content-Type: application/x-www-form-urlencoded' -d '' "$origin/api/vk/payment")" = '{"error":{"error_code":100,"error_msg":"Invalid signature","critical":true}}' ]]
+  fi
 else
   empty
   expected=503

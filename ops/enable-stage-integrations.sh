@@ -59,14 +59,13 @@ case "$action" in
   ;;
  --confirmed-test-alert)
   grep -Fxq CONTENT_ALERTS_ENABLED=false "$cfg"
-  read -r -p 'Numeric VK ID of owner receiving test content alerts: ' id </dev/tty
+  grep -Fxq NOTIFICATION_SETTINGS=true "$cfg"
+  grep -Eq '^VK_SERVICE_TOKEN=[A-Za-z0-9_.-]{16,512}$' "$cfg"
+  id=$(sed -n 's/^VK_INTEGRATION_TEST_USER_ID=//p' "$cfg")
   [[ $id =~ ^[1-9][0-9]{0,18}$ ]]
-  read -r -s -p 'VK message-sending token for Korovin only (hidden): ' secret </dev/tty; echo
-  [[ $secret =~ ^[A-Za-z0-9_.-]{16,512}$ ]]
   replacements[CONTENT_ALERTS_ENABLED]=true
   replacements[VK_ADMIN_USER_ID]=$id
-  replacements[VK_ADMIN_MESSAGE_TOKEN]=$secret
-  unset secret
+  echo 'Using the existing application service key and designated test recipient for content notifications.'
   ;;
 esac
 # For user-directed tests require an existing real test profile; don't print ID.
@@ -101,6 +100,7 @@ new=$(mktemp /etc/korovin-stage/.integration.XXXXXX)
 {
  while IFS= read -r line || [[ -n "$line" ]]; do
   key=${line%%=*}
+  [[ $key != VK_ADMIN_MESSAGE_TOKEN ]] || continue
   if [[ $key =~ ^[A-Z_]+$ ]] && [[ -v replacements[$key] ]]; then continue; fi
   printf '%s\n' "$line"
  done < "$cfg"

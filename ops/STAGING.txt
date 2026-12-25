@@ -217,7 +217,8 @@ counts before starting the new runtime. Backup retention remains 7 days.
 Does not store actual profile data in a release rollback directory.
 Legal PDFs and schema must be byte-identical; no database rollback or
 automatic deletion, no nginx or Archive changes. A future change of schema
-or already-enabled external settings requires a separately reviewed plan.
+or already-enabled external settings requires a separately reviewed plan;
+for the app notification correction see the specific migration below.
 After a successful deployment, enable:
   bash ops/enable-stage-integrations.sh --confirmed-ad-permissions
 Allows banner, native rewarded VK ads with test-only client result credit,
@@ -225,7 +226,7 @@ and permission UI. No income or server-signed ad receipt claimed.
 Separate optional modes (only after confirming external VK configuration):
   --confirmed-test-payment (asks numeric VK test payment recipient only)
   --confirmed-test-reminder (asks one test recipient and hidden app service token)
-  --confirmed-test-alert (asks administrator ID and hidden message token)
+  --confirmed-test-alert (uses the configured application key and test recipient)
 Payment callback stage URL: https://korovin.83-222-25-70.sslip.io/api/vk/payment
 Do NOT replace an existing live callback without a separate plan.
 VK test purchases credit only the separate stage balance; production
@@ -233,3 +234,21 @@ payments are forbidden there. All signed users can still play. Stay
 in stage; test reward receipt is not provider-verified and should never
 enable production credits. All real ads/payment/message deliveries and
 actual populated deployment still require VK/VDS verification.
+
+25 December: populated release 4602f92 update and all test integration
+configuration commands PASSED. Owner corrected notification channel:
+both reminders and content threshold alerts must be app notifications
+(secure.sendNotification, same service key); the separate community is
+support only, never messages.send. The previous admin message token is
+obsolete. One-time migration:
+  bash ops/fix-app-notifications.sh --confirmed-app-notifications
+Disables obsolete sender on old release, removes wrong token, performs
+schema-identical backed-up stage update preserving existing test payment,
+ad, permission and reminder settings, enables app alerts for the already
+configured owner. No new credentials or ID prompts. On failure the old
+community sender stays disabled. Then grant app notifications in VK and
+reenter once to verify permission; optionally send one labelled test:
+  node ops/test-app-notification.mjs --confirmed-one-test-notification
+This is a real app notification to the designated owner, not a fabricated
+threshold event; does not alter data or outbox. Actual delivery must be
+confirmed. No community changes needed.

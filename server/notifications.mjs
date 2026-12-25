@@ -1,4 +1,3 @@
-import {createHash} from 'node:crypto';
 import {DAY_MS} from '../src/game/rules.mjs';
 
 export function reminderEligible(player,now){
@@ -8,29 +7,24 @@ export function reminderEligible(player,now){
   && now-visit>=3*DAY_MS && player.state.nextFreeAt<=now
   && !(attempt>=visit);
 }
-// Use the official VK API schema for secure.sendNotification and messages.send.
-// The real capabilities of this app and tokens must be tested before activating.
-export function createVkSender({serviceToken,adminToken,adminId,fetcher=fetch}){
- async function call(method,fields,token){
-  const body=new URLSearchParams({...fields,access_token:token,v:'5.199'});
-  const response=await fetcher('https://api.vk.com/method/'+method,{method:'POST',body,signal:AbortSignal.timeout(8000)});
-  if(!response.ok)throw new Error('vk-http');
-  const data=await response.json();if(data.error||!Object.hasOwn(data,'response'))throw new Error('vk-error');
-  return data.response;
- }
+// Both notification types are sent BY THE APPLICATION with its service key.
+// The community is solely a support channel; never call messages.send here.
+export async function sendAppNotification({serviceToken,userId,message,fetcher=fetch}){
+ if(!serviceToken||!(/^[1-9]\d{0,18}$/).test(String(userId??'')))return false;
+ const body=new URLSearchParams({user_id:String(userId),message,access_token:serviceToken,v:'5.199'});
+ const response=await fetcher('https://api.vk.com/method/secure.sendNotification',{method:'POST',body,signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw new Error('vk-http');
+ const data=await response.json();if(data.error||!Object.hasOwn(data,'response'))throw new Error('vk-error'+(Number.isInteger(data.error?.error_code)?' '+data.error.error_code:''));
+ return Array.isArray(data.response)&&data.response.some(id=>String(id)===String(userId));
+}
+export function createVkSender({serviceToken,remindersEnabled=true,alertsEnabled=false,adminId,fetcher=fetch}){
+ const send=(userId,message)=>sendAppNotification({serviceToken,userId,message,fetcher});
  return {
-  reminder:serviceToken?async userId=>{
-   const res=await call('secure.sendNotification',{user_id:userId,message:'Арчибальд ждёт вас в салоне. Сегодня доступно бесплатное предсказание.'},serviceToken);
-   return Array.isArray(res)&&res.some(id=>String(id)===userId);
-  }:null,
-  admin:adminToken&&/^[1-9]\d{0,18}$/.test(adminId??'')?async alert=>{
-   const randomId=createHash('sha256').update('korovin:'+alert.set_name+':'+alert.set_size).digest().readUInt32BE(0)&0x7fffffff;
-   const res=await call('messages.send',{peer_id:adminId,random_id:String(randomId||1),message:'Антигороскоп: достигнут порог '+alert.threshold+' из '+alert.set_size+' уникальных предсказаний в наборе «'+alert.set_name+'». Пора подготовить пополнение.'},adminToken);
-   return Number.isInteger(res)&&res>0;
-  }:null
+  reminder:serviceToken&&remindersEnabled?userId=>send(userId,'Арчибальд ждёт вас в салоне. Сегодня доступно бесплатное предсказание.'):null,
+  admin:serviceToken&&alertsEnabled&&/^[1-9]\d{0,18}$/.test(adminId??'')?alert=>send(adminId,'Антигороскоп: достигнут порог '+alert.threshold+' из '+alert.set_size+' уникальных предсказаний в наборе «'+alert.set_name+'». Пора подготовить пополнение.'):null
  };
 }
-export async function runNotifications(db,sender,now=Date.now(),{reminderUserId}={}){
+export async function runNotifications(db,sender,now=Date.now(),{reminderUserId,adminUserId}={}){
  const stamp=new Date(now),cutoff=new Date(now-3*DAY_MS);
  let sent=0,alerts=0;
  if(sender.reminder){
@@ -55,6 +49,12 @@ export async function runNotifications(db,sender,now=Date.now(),{reminderUserId}
   }
  }
  if(sender.admin){
+  // Do not consume the outbox entry if the owner has not granted app
+  // notification permission (or re-entered to confirm it after granting).
+  if(adminUserId){
+   const allowed=await db.query("SELECT 1 FROM korovin_players WHERE vk_user_id=$1 AND state->'settings'->>'notifications'='true'",[adminUserId]);
+   if(!allowed.rows.length)return {sent,alerts};
+  }
   const {rows}=await db.query('SELECT set_name,set_size FROM korovin_content_alerts WHERE attempted_at IS NULL AND sent_at IS NULL LIMIT 100');
   for(const item of rows){
    const {rows:[alert]}=await db.query('UPDATE korovin_content_alerts SET attempted_at=$3 WHERE set_name=$1 AND set_size=$2 AND attempted_at IS NULL RETURNING *',[item.set_name,item.set_size,stamp]);
