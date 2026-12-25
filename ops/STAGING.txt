@@ -105,3 +105,15 @@ Dedicated off-site preparation (no timer yet):
   key custody. Retention seven days, rotation scoped to stage/dumps.
   A deleted-profile reconciliation journal is still required before
   any real-user traffic/restoration. Do not enable legal yet.
+
+25 December: S3 CONFIGURATION PASSED, OFFSITE UPLOAD PASSED and OFFSITE
+RESTORE PASSED. Dedicated bucket privacy HTTP 403 verified; source dump
+hash matched decrypted downloaded object and all eight tables restored.
+Next: transfer /root/korovin-stage-recovery-key.txt securely to owner
+computer (SCP); verify SHA256 there; keep a second secure offline copy.
+Run bash ops/install-offsite-schedule.sh --confirmed-offline-key-copy <sha256>
+only after verifying offline custody. It tests the dedicated systemd uploader
+and the local backup OnSuccess hook, then removes ONLY the temporary
+recovery key on VDS. Keep the recovery identity off VDS and outside Git/chat.
+If it is lost the encrypted backups cannot be decrypted. No real data
+or legal gate enabled until durable deletion reconciliation is verified.

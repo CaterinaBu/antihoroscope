@@ -22,7 +22,7 @@ load_offsite() {
 }
 # Explicit config, no inherited AWS/rclone credentials, no default remote, no bucket creation.
 remote_cmd() {
-  env -i PATH=/usr/bin:/bin:/usr/local/bin HOME=/root \
+  env -i PATH=/usr/bin:/bin:/usr/local/bin HOME="$offsite_root" \
     rclone --config "$offsite_dir/rclone.conf" --s3-no-check-bucket \
     --contimeout 10s --timeout 60s --retries 2 --low-level-retries 3 --log-level ERROR "$@"
 }
